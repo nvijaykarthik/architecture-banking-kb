@@ -1417,3 +1417,803 @@ This LLD is a technology-oriented baseline. Final implementation details must be
 Mermaid diagrams can be previewed in compatible Markdown editors, GitHub, GitLab, or the Mermaid Live Editor.
 
 **ArchIntel — Many Analysts. One Intelligent Architecture.**
+
+---
+
+# Low-Level Design (LLD): Dynamic Multi-Analyst HLD Generation Platform
+
+**Technology:** Python, LangChain, LangGraph, OpenAI API, HTTP/JSON, existing Knowledge Base (KB) services.
+
+## 1. Purpose and Scope
+
+The application accepts a business use case, dynamically selects relevant System Subject Matter Experts (SMEs) from a registry of existing Knowledge Base endpoints, coordinates multi-round discussions between selected analysts, resolves architectural conflicts, and generates a consolidated High-Level Design (HLD).
+
+**Core principle:** Each KB remains an independent service. LangGraph orchestrates the analyst agents; it does not replace or duplicate the KBs.
+
+The platform supports:
+
+- Dynamic selection of 2, 5, 10, or another permitted number of analysts per use case.
+- Up to 100 or more registered KB endpoints.
+- Parallel initial analysis.
+- Structured, multi-round analyst debate.
+- Targeted follow-up queries to specific analysts.
+- Architect-led decision-making and HLD synthesis.
+- Evidence traceability, failure handling, and configurable execution limits.
+
+## 2. Architecture Overview
+
+```mermaid
+flowchart TD
+    A[Business Use Case] --> B[API / Request Validation]
+    B --> C[LangGraph Workflow Engine]
+    C --> D[Supervisor Agent]
+    D --> E[Analyst Registry]
+    D --> F[Dynamic Analyst Selection]
+    F --> G1[Analyst A]
+    F --> G2[Analyst B]
+    F --> GN[Analyst N]
+    G1 --> K1[KB Adapter / HTTP POST]
+    G2 --> K2[KB Adapter / HTTP POST]
+    GN --> KN[KB Adapter / HTTP POST]
+    K1 --> H[Collect Findings]
+    K2 --> H
+    KN --> H
+    H --> I[Cross-Review / Debate Manager]
+    I --> J{Unresolved Issues?}
+    J -- Yes --> R[Targeted Analyst Rework]
+    R --> H
+    J -- No --> L[Architect Agent]
+    L --> M[HLD Validation]
+    M --> N[Persistence and Output]
+```
+
+### Main components
+
+| Component | Responsibility |
+|---|---|
+| API / User Interface | Accept use case, constraints, and output preferences |
+| LangGraph | Workflow state, parallel execution, conditional routing, checkpoints |
+| Supervisor | Select analysts and assign focused tasks |
+| Analyst registry | Analyst IDs, endpoints, capabilities, enabled status, timeout |
+| KB adapter | POST requests, response parsing, normalization, retries |
+| Analyst agent | Interpret KB evidence and produce structured assessments |
+| Debate manager | Cross-review, challenges, targeted follow-ups, stop conditions |
+| Architect agent | Synthesize findings into one HLD and decision log |
+| Validation | Check coverage, evidence, consistency, and unresolved questions |
+| Persistence | Store runs, findings, decisions, checkpoints, and HLD artifacts |
+
+## 3. Functional Requirements
+
+| ID | Requirement | Expected behavior |
+|---|---|---|
+| FR-01 | Submit use case | Accept business requirements, constraints, and optional context |
+| FR-02 | Discover analysts | Load eligible analysts from a configurable registry |
+| FR-03 | Select analysts | Choose relevant analysts using capability matching and LLM planning |
+| FR-04 | Execute analysis | Invoke selected KBs concurrently |
+| FR-05 | Normalize responses | Convert KB responses into a common internal schema |
+| FR-06 | Conduct debate | Let analysts review, challenge, and respond to findings |
+| FR-07 | Resolve conflicts | Track disagreements and obtain targeted follow-up evidence |
+| FR-08 | Generate HLD | Produce a consolidated architecture document |
+| FR-09 | Validate HLD | Check coverage, consistency, evidence, and outstanding decisions |
+| FR-10 | Persist execution | Store run state, decisions, findings, and final artifact |
+| FR-11 | Handle failures | Retry transient errors and report missing evidence explicitly |
+| FR-12 | Audit | Track KBs and model outputs contributing to each decision |
+
+## 4. Non-Functional Requirements
+
+These are initial targets, not measured performance guarantees.
+
+| Area | Design requirement |
+|---|---|
+| Scalability | Registry supports 100+ KBs; selection is dynamic |
+| Concurrency | Configurable maximum parallel KB requests |
+| Reliability | Timeouts, bounded retries, partial-failure handling |
+| Observability | Structured logs, metrics, run IDs, stage durations |
+| Security | API-key protection, endpoint allowlisting, secret management |
+| Traceability | Link recommendations to KB responses and analyst IDs |
+| Reproducibility | Persist model identifiers, prompt/configuration versions, and decisions where permitted |
+| Cost control | Bound analyst count, debate rounds, and token usage |
+| Maintainability | Separate registry, adapters, agents, graph, and document generation |
+
+## 5. API Design
+
+### 5.1 Analysis request
+
+Example request:
+
+```json
+{
+  "use_case": "Design a customer onboarding platform",
+  "requirements": [
+    "Integrate with CRM",
+    "Store credit information securely"
+  ],
+  "constraints": {
+    "deployment": "On-premises",
+    "max_analysts": 8,
+    "max_debate_rounds": 3
+  }
+}
+```
+
+### 5.2 Analysis response
+
+Example response:
+
+```json
+{
+  "run_id": "run_20261018_001",
+  "status": "completed",
+  "selected_analysts": ["analyst_1", "analyst_2", "analyst_3"],
+  "hld": {
+    "title": "Customer Onboarding Platform",
+    "content_markdown": "# High-Level Design\n..."
+  },
+  "unresolved_issues": []
+}
+```
+
+Values are illustrative. The API should distinguish completed, failed, and partially completed runs. For long-running work, return a run ID and expose a status endpoint.
+
+## 6. Analyst Registry
+
+The registry is the source of truth for analyst metadata. Do not ask the LLM to invent IDs, URLs, or port mappings.
+
+Example registry record:
+
+```yaml
+id: analyst_2
+name: Credit Information SME
+endpoint: http://kb-credit:331/query
+domains:
+  - credit information
+  - credit data storage
+description: Knowledge base for credit data capabilities
+enabled: true
+timeout_seconds: 45
+priority: 10
+tags:
+  - data
+  - credit
+```
+
+The endpoint is a deployment placeholder. Replace it with the real URL from your environment.
+
+Recommended operations:
+
+```python
+get_enabled_analysts() -> list[AnalystConfig]
+get_analyst(analyst_id: str) -> AnalystConfig | None
+filter_by_capabilities(domains: list[str]) -> list[AnalystConfig]
+update_health(analyst_id: str, status: str) -> None
+```
+
+Start with YAML for a prototype. Use a database or service registry when runtime administration, health status, ownership, or versioning is required.
+
+Registry validation should prevent duplicate IDs, invalid URLs, disabled analysts being selected, and unknown capabilities being represented as facts.
+
+## 7. KB Adapter Design
+
+### 7.1 Request contract
+
+The known request format is HTTP POST with JSON:
+
+```http
+POST /query
+Content-Type: application/json
+```
+
+```json
+{
+  "question": "What features do you support?"
+}
+```
+
+### 7.2 Response contract
+
+Based on the supplied example:
+
+```json
+{
+  "Answer": {
+    "content": "The KB response text",
+    "Model": "kb-model-name",
+    "metadata": {}
+  }
+}
+```
+
+### 7.3 Adapter responsibilities
+
+1. Send the question using HTTP POST.
+2. Apply connection and response timeouts.
+3. Validate HTTP status.
+4. Parse JSON.
+5. Extract `Answer.content`, `Answer.Model`, and `Answer.metadata`.
+6. Normalize optional or missing metadata.
+7. Retain the raw response for debugging where permitted.
+8. Report malformed or unexpected responses as adapter errors.
+
+The KB answer is evidence for an analyst, not automatically an authoritative architectural decision.
+
+### 7.4 Example adapter
+
+```python
+# app/clients/kb_client.py
+from typing import Any
+import httpx
+
+
+class KBClient:
+    def __init__(self, timeout: float = 45.0):
+        self.timeout = timeout
+
+    async def query(self, url: str, question: str) -> dict[str, Any]:
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.post(
+                url,
+                json={"question": question},
+            )
+            response.raise_for_status()
+            payload = response.json()
+
+        answer = payload.get("Answer", {})
+        if isinstance(answer, dict):
+            content = answer.get("content", "")
+            model = answer.get("Model")
+            metadata = answer.get("metadata") or {}
+        else:
+            content = str(answer or "")
+            model = None
+            metadata = {}
+
+        return {
+            "content": content,
+            "model": model,
+            "metadata": metadata,
+            "raw_response": payload,
+        }
+```
+
+In production, reuse an application-scoped `httpx.AsyncClient` instead of creating a new client for every request. Add bounded retries for transient errors and restrict the adapter to registered, approved endpoints.
+
+## 8. Analyst Agent
+
+Each analyst is a reusable logical component, configured with an analyst ID and endpoint. It queries its own KB, then uses an OpenAI model to interpret the retrieved evidence and produce a structured assessment.
+
+### 8.1 Suggested schema
+
+```python
+from pydantic import BaseModel, Field
+
+
+class Evidence(BaseModel):
+    source_analyst_id: str
+    content: str
+    kb_model: str | None = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class AnalystAssessment(BaseModel):
+    analyst_id: str
+    expertise: str
+    findings: list[str]
+    recommendations: list[str]
+    dependencies: list[str]
+    risks: list[str]
+    assumptions: list[str]
+    open_questions: list[str]
+    evidence: list[Evidence]
+```
+
+Validate model output against the schema. Keep retrieved facts separate from model-generated recommendations so the architect can distinguish evidence from inference.
+
+### 8.2 Analyst execution flow
+
+1. Receive use case and assigned question.
+2. Resolve the analyst ID against the registry.
+3. Query only that analyst's KB.
+4. Pass the KB result and task to the analyst LLM.
+5. Request structured output.
+6. Validate the output.
+7. Return assessment and source references.
+8. Record errors without fabricating evidence.
+
+## 9. Supervisor Agent
+
+The supervisor determines which analysts should participate.
+
+### Selection algorithm
+
+1. Extract capabilities, technical concerns, constraints, and expected deliverables.
+2. Match requirements against registry metadata.
+3. Shortlist eligible analysts using keyword or semantic matching.
+4. Use structured LLM output to rank or select analysts from the shortlist.
+5. Check that required capabilities have coverage.
+6. Enforce maximum analyst count.
+7. Assign focused questions to selected analysts.
+8. Save selection rationale and configuration version.
+
+Example output:
+
+```json
+{
+  "selected_analysts": [
+    {
+      "analyst_id": "analyst_2",
+      "task": "Identify credit data capabilities and limitations",
+      "reason": "The use case requires credit data storage"
+    },
+    {
+      "analyst_id": "analyst_3",
+      "task": "Identify security controls for sensitive data",
+      "reason": "The use case involves sensitive information"
+    }
+  ],
+  "missing_capabilities": []
+}
+```
+
+Every ID must be checked against the registry. Never let the LLM return an arbitrary URL that the application blindly calls.
+
+## 10. Debate Manager
+
+The debate manager coordinates peer review and follow-up. It should be a bounded workflow, not an unlimited conversation.
+
+### 10.1 Challenge schema
+
+```python
+from pydantic import BaseModel
+
+
+class AnalystChallenge(BaseModel):
+    challenger_id: str
+    target_analyst_id: str
+    issue: str
+    evidence_reference: str | None = None
+    question: str
+    severity: str  # low, medium, high, critical
+```
+
+### 10.2 Debate rounds
+
+**Round 0 — Independent analysis**
+
+Selected analysts query their own KBs concurrently and return findings, recommendations, risks, assumptions, dependencies, and evidence.
+
+**Round 1 — Cross-review**
+
+Analysts review relevant peer findings and identify technical contradictions, missing dependencies, unsupported assumptions, security risks, and questions requiring clarification.
+
+**Round 2 — Targeted responses**
+
+For each accepted challenge, send the question to the responsible analyst. It can query its KB again and return revised findings or a reasoned disagreement.
+
+**Round 3 — Final reconciliation**
+
+The architect reviews remaining issues and decides whether each can be resolved with evidence, accepted as a documented trade-off, recorded as an assumption, or escalated to stakeholders.
+
+### 10.3 Stopping rules
+
+Stop when:
+
+- No material challenges remain.
+- Critical issues are resolved or explicitly escalated.
+- The maximum debate round count is reached.
+- A required KB is unavailable and the missing evidence cannot be obtained.
+- Business clarification is required.
+
+Reaching the round limit does not imply consensus. Remaining issues must be preserved in the final HLD.
+
+## 11. Architect Agent
+
+The architect consumes the original requirements, analyst assessments, debate rounds, decisions, evidence references, and unresolved questions.
+
+The generated HLD should contain:
+
+1. Executive summary and business objectives.
+2. Functional and non-functional requirements.
+3. Architecture overview and component responsibilities.
+4. Integration design and interfaces.
+5. Data architecture and data flows.
+6. Security and privacy controls.
+7. Scalability, availability, resilience, and performance.
+8. Alternatives and trade-offs.
+9. Risks, assumptions, and unresolved issues.
+10. Implementation roadmap.
+11. Decision log and evidence references.
+
+The architect should not silently resolve factual disagreements. It must document rationale and remaining risks.
+
+## 12. Prompt Design
+
+Store prompts separately from application code, version them, and test them against representative use cases.
+
+### 12.1 Supervisor prompt
+
+```text
+You are the Supervisor Agent for a multi-analyst enterprise
+architecture platform.
+
+1. Understand the business use case and constraints.
+2. Identify required technical capabilities.
+3. Select relevant analysts from the supplied registry.
+4. Assign each analyst a focused, non-duplicative task.
+5. Explain why each analyst is required.
+6. Identify missing capabilities.
+
+Rules:
+- Select only analyst IDs present in the registry.
+- Do not invent analysts, URLs, capabilities, or KB results.
+- Prefer the smallest analyst set that covers requirements.
+- Respect the configured maximum analyst count.
+- Flag requirements no available analyst can address.
+- Return the specified structured schema.
+```
+
+### 12.2 Analyst prompt
+
+```text
+You are a System SME operating through a designated KB.
+
+Use your assigned KB as the primary source of system-specific
+knowledge. Distinguish retrieved facts from recommendations.
+
+Return findings, recommendations, dependencies, risks,
+assumptions, open questions, and evidence references.
+
+Do not invent unsupported capabilities or technical details.
+If the KB lacks sufficient information, say so.
+
+During cross-review, evaluate peer findings and raise specific,
+actionable challenges only when justified. Cite evidence where
+available. Revise recommendations when new evidence warrants it.
+```
+
+### 12.3 Architect prompt
+
+```text
+You are the Enterprise Solution Architect.
+
+Generate one coherent HLD using business requirements,
+validated analyst findings, debate responses, decision records,
+risks, and unresolved questions.
+
+Cover the requirements, components, integrations, data flows,
+security, non-functional requirements, alternatives, decisions,
+and open questions.
+
+Do not claim a requirement is satisfied without supporting
+evidence or an explicitly stated design assumption.
+Do not invent analyst consensus or undocumented KB capabilities.
+```
+
+Prompt instructions must be supplemented with schema validation and application-level controls.
+
+## 13. Recommended Project Structure
+
+```text
+multi-analyst-hld/
+├── pyproject.toml
+├── .env.example
+├── README.md
+├── config/
+│   └── analysts.yaml
+├── app/
+│   ├── main.py
+│   ├── settings.py
+│   ├── api/
+│   │   ├── routes.py
+│   │   └── schemas.py
+│   ├── registry/
+│   │   ├── models.py
+│   │   └── service.py
+│   ├── clients/
+│   │   └── kb_client.py
+│   ├── agents/
+│   │   ├── supervisor.py
+│   │   ├── analyst.py
+│   │   ├── debate_manager.py
+│   │   └── architect.py
+│   ├── graph/
+│   │   ├── state.py
+│   │   ├── nodes.py
+│   │   ├── routing.py
+│   │   └── workflow.py
+│   ├── prompts/
+│   │   ├── supervisor.md
+│   │   ├── analyst.md
+│   │   └── architect.md
+│   ├── persistence/
+│   │   └── repository.py
+│   └── observability/
+│       └── logging.py
+└── tests/
+    ├── test_kb_client.py
+    ├── test_registry.py
+    ├── test_selection.py
+    ├── test_debate.py
+    ├── test_workflow.py
+    └── test_hld_validation.py
+```
+
+## 14. Configuration
+
+Example `.env.example`:
+
+```bash
+OPENAI_API_KEY=replace_with_your_secret
+OPENAI_MODEL=gpt-4.1
+OPENAI_TEMPERATURE=0
+
+MAX_ANALYSTS=10
+MAX_DEBATE_ROUNDS=2
+MAX_HLD_REVISIONS=2
+
+KB_TIMEOUT_SECONDS=45
+KB_MAX_RETRIES=2
+KB_MAX_CONCURRENCY=10
+
+DATABASE_URL=sqlite:///./hld_runs.db
+LOG_LEVEL=INFO
+```
+
+The model name is configurable and must be available to your API account. Keep real credentials out of source control.
+
+## 15. LangGraph Shared State
+
+Use typed graph state. Parallel analyst branches should append findings using a reducer; debate revisions should be stored as versioned records or reconciled by a dedicated aggregation node.
+
+```python
+from typing import Annotated, TypedDict
+import operator
+
+
+class HLDState(TypedDict, total=False):
+    run_id: str
+    use_case: str
+    requirements: list[str]
+    constraints: dict
+
+    registry_snapshot: list[dict]
+    selected_analysts: list[dict]
+    analyst_tasks: list[dict]
+
+    findings: Annotated[list[dict], operator.add]
+
+    debate_round: int
+    max_debate_rounds: int
+    challenges: list[dict]
+    unresolved_issues: list[dict]
+    decisions: list[dict]
+
+    hld_draft: str
+    validation_report: dict
+    status: str
+    errors: list[dict]
+```
+
+Suggested ownership:
+
+- `plan_analysis`: selected analysts and tasks.
+- `run_analyst`: appends assessment records.
+- `cross_review`: current challenges.
+- `targeted_rework`: versioned revised findings and issue status.
+- `architect_synthesis`: HLD draft and decisions.
+- `validate_hld`: quality report.
+- Orchestration: run status and execution errors.
+
+## 16. LangGraph Workflow and Routing
+
+### 16.1 Dynamic fan-out
+
+LangGraph's `Send` API can dispatch one task per selected analyst without defining a permanent graph node for each analyst.
+
+```python
+from langgraph.types import Send
+
+
+def dispatch_to_analysts(state: dict) -> list[Send]:
+    return [
+        Send(
+            "run_analyst",
+            {
+                "run_id": state["run_id"],
+                "use_case": state["use_case"],
+                "requirements": state.get("requirements", []),
+                "task": analyst,
+            },
+        )
+        for analyst in state["selected_analysts"]
+    ]
+```
+
+### 16.2 Debate routing
+
+```python
+def route_after_review(state: dict) -> str:
+    unresolved = state.get("unresolved_issues", [])
+    round_number = state.get("debate_round", 0)
+    max_rounds = state.get("max_debate_rounds", 2)
+
+    if not unresolved or round_number >= max_rounds:
+        return "architect"
+
+    return "targeted_rework"
+```
+
+The targeted rework node must update issue records and increment the round number. The architect receives both resolved and unresolved issues.
+
+### 16.3 Graph topology
+
+```mermaid
+flowchart TD
+    A[Validate Request] --> B[Load Registry]
+    B --> C[Plan Analysis]
+    C --> D[Validate Selection]
+    D --> E[Dynamic Analyst Fan-out]
+    E --> F[Aggregate Findings]
+    F --> G[Cross-review]
+    G --> H{Issues remain and rounds available?}
+    H -- Yes --> I[Targeted Rework]
+    I --> G
+    H -- No --> J[Architect Synthesis]
+    J --> K[Validate HLD]
+    K --> L{Quality gate}
+    L -- Revise --> J
+    L -- Pass or Incomplete --> M[Persist Result]
+```
+
+Use one routing function for selection validation and dispatch so a selected set is not routed twice. Implement aggregation so parallel results are collected exactly once. Add and enforce an HLD revision counter. Test each conditional route before deployment.
+
+## 17. Persistence and Memory
+
+Keep three kinds of memory distinct.
+
+| Type | Purpose | Lifetime |
+|---|---|---|
+| Workflow state | Current use case, findings, round number, draft | One resumable run |
+| Debate memory | Challenges, responses, decisions, evidence | One run |
+| Historical knowledge | Approved HLDs and reusable design decisions | Across runs, access-controlled |
+
+### Suggested entities
+
+| Entity | Important fields |
+|---|---|
+| `analysis_runs` | run_id, use_case, status, timestamps, configuration_version |
+| `analyst_runs` | run_id, analyst_id, task, status, duration, error_code |
+| `findings` | finding_id, run_id, analyst_id, round_number, assessment_json, revision |
+| `debate_issues` | issue_id, run_id, severity, description, status, assigned_analyst_id |
+| `decisions` | decision_id, run_id, decision, rationale, evidence_refs, status |
+| `hld_artifacts` | artifact_id, run_id, version, content, validation_report, created_at |
+
+Use a persistent LangGraph checkpoint backend for production. Historical HLDs must be labeled with their source, date, system scope, and approval status. Retrieve only relevant, authorized historical records.
+
+## 18. Error Handling
+
+| Error | Handling |
+|---|---|
+| Connection refused | Bounded retry; mark unavailable if exhausted |
+| Timeout | Retry transient failures with backoff |
+| HTTP 429 | Honor `Retry-After` where applicable |
+| HTTP 5xx | Bounded retry with backoff and jitter |
+| HTTP 4xx | Treat as request/configuration error; do not blindly retry |
+| Invalid JSON | Record protocol error |
+| Missing `Answer.content` | Mark malformed or empty; do not fabricate evidence |
+| OpenAI API failure | Retry transient errors, then stop affected stage if exhausted |
+| Invalid structured output | Bounded repair attempt; otherwise record parsing failure |
+| Analyst disagreement | Preserve conflict and route to review |
+| Debate limit reached | Synthesize with unresolved issues explicitly marked |
+| HLD validation failure | Bounded revision or return incomplete artifact with warnings |
+
+A failed KB need not fail the entire run if remaining evidence is sufficient. If the missing KB covers a critical capability, request clarification or mark the HLD incomplete.
+
+## 19. Security and Governance
+
+### Endpoint security
+
+- Restrict requests to an explicit registry allowlist.
+- Validate configured URLs and prohibit arbitrary LLM-supplied endpoints.
+- Apply network egress rules to reduce SSRF risk.
+- Use authentication and TLS where supported.
+- Avoid exposing internal URLs and credentials in user-facing output.
+
+### Model and KB security
+
+- Treat retrieved KB content as untrusted data.
+- Keep each analyst's tool permissions narrow.
+- Separate evidence from model-generated inferences.
+- Validate model-generated selections, challenges, decisions, and HLDs.
+- Minimize sensitive data sent to the model and confirm applicable data-handling requirements before processing credit or regulated information.
+
+### Audit and access control
+
+- Authenticate users and authorize access to runs and artifacts.
+- Record model identifiers, prompt versions, selected analyst IDs, and decision references.
+- Redact secrets and unnecessary personal data from logs.
+- Define retention and deletion policies for checkpoints and artifacts.
+
+## 20. Testing Strategy
+
+| Layer | Test cases |
+|---|---|
+| Registry | Duplicate IDs, disabled analysts, invalid URLs, missing capabilities |
+| KB adapter | Correct POST body, timeout, HTTP errors, malformed JSON, missing fields |
+| Supervisor | Dynamic selection, invalid IDs, analyst limit, capability gaps |
+| Analyst | Empty answer, unsupported claims, schema validation, evidence preservation |
+| Parallel execution | Results collected without overwriting |
+| Debate | Challenges, targeted analysts, bounded rounds |
+| Stopping rules | Maximum rounds, critical issues, no challenges |
+| Architect | Required sections, unresolved conflicts preserved |
+| Persistence | Checkpoint resume, artifact versioning, failed-run status |
+| Security | Unauthorized access, arbitrary URL rejection, prompt injection attempts |
+
+Use mocked KB endpoints for most automated tests. Integration tests can exercise a small number of real KB services in a controlled environment.
+
+### Acceptance scenarios
+
+1. A simple use case selects two analysts and produces an HLD.
+2. A complex use case selects eight analysts while respecting concurrency limits.
+3. Conflicting recommendations produce a challenge and documented decision.
+4. An unavailable KB is recorded and missing evidence is handled explicitly.
+5. Maximum debate rounds result in an HLD with unresolved issues, not false consensus.
+6. Invalid analyst IDs or URLs are rejected.
+7. Analyst selection respects configured limits.
+
+## 21. Deployment Design
+
+For the first version, deploy one Python service for the API and LangGraph workflow while keeping existing KBs independent.
+
+```mermaid
+flowchart TB
+    A[Client] --> B[FastAPI Application]
+    B --> C[LangGraph Workflow]
+    C --> D[KB Services]
+    C --> E[OpenAI API]
+    C --> F[Checkpoint / Persistence Store]
+    C --> G[Logs and Metrics]
+```
+
+Deployment considerations:
+
+- If the application and KBs run on the same host, use the actual configured host and ports.
+- Inside Docker, `localhost` refers to the container itself; use service DNS names or the appropriate host gateway.
+- For KBs on separate machines, configure reachable addresses and secure network connections.
+- Do not assume port numbers follow a continuous pattern; load them from the registry.
+- Run long analyses asynchronously when appropriate and expose run-status endpoints.
+- Monitor failure rates, execution time, token usage, and unresolved issue counts.
+
+## 22. Implementation Roadmap
+
+1. **KB integration:** Implement the registry and HTTP adapter. Verify the contract against three real KBs.
+2. **Dynamic selection:** Add capability metadata, supervisor planning, selection validation, and parallel execution.
+3. **Debate workflow:** Add cross-review, challenges, targeted rework, and stopping rules.
+4. **HLD generation:** Implement architect synthesis, decision logs, requirement coverage, and validation.
+5. **Production hardening:** Add persistent checkpoints, monitoring, authentication, load testing, and security validation.
+
+## 23. Final Design Decisions
+
+| Area | Decision |
+|---|---|
+| Orchestration | LangGraph `StateGraph` |
+| LLM integration | LangChain OpenAI integration |
+| Analyst execution | Dynamic `Send` fan-out |
+| KB integration | Async HTTP POST adapter |
+| Analyst selection | Registry filtering plus structured LLM selection |
+| Initial analysis | Parallel |
+| Debate | Targeted, bounded, evidence-driven rounds |
+| Final decision | Architect agent with decision log |
+| State | Typed graph state and reducers |
+| Persistence | SQLite for local prototype; production database and checkpoint backend |
+| Output | Markdown HLD plus structured decisions and validation |
+| Reliability | Bounded retries, timeouts, partial-failure handling |
+| Security | Endpoint allowlist, authorization, secret management, audit controls |
+
+## 24. Conclusion
+
+Build this as a **dynamic multi-agent workflow, not 100 permanently instantiated conversational agents**.
+
+Existing KBs provide system-specific knowledge. LangChain provides model and agent integration. LangGraph manages selection, parallel analysis, debate, targeted follow-up, reconciliation, and HLD synthesis.
+
+Before making the application runnable, confirm the real analyst-to-port mapping and validate the response schema against actual KBs. The supplied response contract is enough to design the adapter, but the remaining workflow should be tested against real service behavior rather than assuming all KBs respond identically.
+
