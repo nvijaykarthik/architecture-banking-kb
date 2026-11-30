@@ -1,41 +1,43 @@
-# C5-01: Economics — Cost to Serve
+# [C5] Custody economics: cost to serve — BRIEF
 
-## ClassDef
-```mermaid
-classDef critical fill:#ffe66d,stroke:#ffc107,stroke-width:2px
-classDef core fill:#a7f3d0,stroke:#22c55e,stroke-width:2px
-classDef context fill:#dfe6e9,stroke:#94a3b8,stroke-width:2px
-```
+> **Category:** C5 Economics & Strategic Value · **Difficulty:** ◔ · **Banking-relevant:** yes / 💳
 
-## Mermaid Diagram
+> **In one sentence:** Cost to serve estimates the resources a bank uses to support a custody client, account, or activity.
+
+> **Why an architect or trainee should care:** Knowing the main cost drivers helps the bank price services, choose where to automate, and understand which processes make a client relationship costly or efficient.
+
+## Quick definition
+
+Custody costs include people, technology, market access, sub-custody, controls, and client support. Some costs rise with every account or transaction; others are shared across many clients. A useful model connects actual operational activity to cost instead of dividing total costs evenly across accounts.
+
+## Key terms
+
+- **Direct cost:** A cost clearly linked to an activity or client, such as a market transaction fee.
+- **Allocated cost:** A shared cost assigned using a stated method, such as a share of platform operations.
+- **Cost driver:** A measurable activity that helps explain cost, such as settlement instructions or manual breaks.
+- **Cost to serve:** The estimated cost of providing agreed services to a client or segment over a defined period.
+
+## Mental model
+
+Start with service activity, measure the resources it uses, and assign direct and shared costs transparently. Compare that estimate with revenue and service outcomes before changing pricing or service design.
+
 ```mermaid
 flowchart LR
-    subgraph cost["Cost to Serve Architecture"]
-        A[Customer Segment] --> B[Order Type]
-        B --> C[Settlement T+N]
-        C --> D[Trade Volume]
-    end
-    D --> E[Direct Costs]
-    D --> F[Overhead Burden]
-    E --> G[Technology Fit]
-    F --> G
-    G --> H[Profit per Account]
-    style A critical
-    style H critical
-    style C core
-    style E core
-    style F context
-    style B context
+    Service[Client service scope] --> Activity[Accounts, trades, events, support]
+    Activity --> Resources[People, systems, market and provider fees]
+    Resources --> Cost[Cost to serve estimate]
+    Revenue[Fees and other income] --> Economics[Client or segment economics]
+    Cost --> Economics
+    Economics --> Decisions[Pricing, automation, service design]
 ```
 
-## Problem
-Custody platforms charge uniform fees across customer segments even though cost to serve varies dramatically by trade type, settlement cycle, and account activity. Low-frequency retail investors look similar on paper to high-net-worth advisors, but their transaction profiles and support burdens differ by an order of magnitude.
+## Banking example
 
-## Impact
-Pricing misaligned with cost to serve erodes margin, subsidizes unprofitable accounts, and distorts product investment. It also creates customer defection risk when competitors introduce segment-aware pricing.
+Two clients hold similar asset values, but one has a few domestic positions while the other requests many cross-border settlements, custom reports, and manual corporate-action handling. Their asset value is similar; their activity and provider costs may not be. A cost model makes the difference visible without assuming the more complex client is automatically unprofitable.
 
-## Recommendation
-Segment accounts by cost-to-serve tier, assign trade-type surcharges, and publish a transparent fee schedule that correlates price with expected operational load.
+## Common mix-ups
 
-## Word Count
-198
+- **Cost to serve vs. price:** Cost estimates resource use; price is a commercial decision that also reflects value, competition, contracts, and conduct obligations.
+- **Allocated cost vs. exact marginal cost:** An allocation is a management estimate and may not equal the cost of serving one additional transaction.
+
+**Status:** See the companion detail: `details/C5-01-economics-cost-to-serve.md`.

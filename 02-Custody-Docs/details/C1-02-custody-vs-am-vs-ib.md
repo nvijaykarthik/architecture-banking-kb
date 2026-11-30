@@ -1,166 +1,163 @@
-# [C2] Custody vs asset management vs wealth management vs investment banking — boundaries — DETAIL
-> **Category:** C2 Foundations · **Difficulty:** ● · **Banking-relevant:** yes / 💳
+# [C1] Custody, asset management, wealth management, and investment banking — DETAIL
+
+> **Category:** C1 Foundations · **Difficulty:** ● · **Banking-relevant:** yes / 💳  
 > **Companion brief:** `briefs/C1-02-custody-vs-am-vs-ib.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An enterprise architect or trainee who needs to explain service boundaries and responsibility in a bank.
 
----
+## 1. Definition
 
-## 1. Precise definition
-Custody is the necessity to safeguard financial instruments; asset management is the responsibility to allocate capital for return; wealth management coordinates the financial lifecycle of a household; investment banking raises capital or advises on strategic transactions. These are *service* distinctions, not *product* distinctions, and regulators treat them as separate regulated activities because of conflict-of-interest exposure, not because of technical convenience.
+These are related but distinct services:
 
-## 2. Why it exists (the problem it solves)
-Historically, wealth advisors held assets in their own name and made trading decisions. The Great Depression and subsequent regulatory frameworks (U.S. SEC Investment Advisers Act, EU MiFID II) split advice from asset holding to protect clients. The architectural consequence: any bank that offers both wealth and custody must have a governance layer that prevents a wealth advisor from commingling personal information with custodial decisions. Without this, the bank faces: (1) regulatory fines for conflict, (2) client disputes over who authorized a trade, and (3) data privacy breaches because wealth and custody data are mixed.
+- **Custody** records and services client assets under an agreed arrangement.
+- **Asset management** makes or implements investment decisions under a mandate.
+- **Wealth management** coordinates a broader set of financial needs for an individual, family, or other client. It may include advice, planning, investment management, or referrals depending on the provider and agreement.
+- **Investment banking** serves organisations and issuers with services such as raising capital, underwriting, or advice on major corporate transactions.
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| Discretionary mandate | The client grants the asset manager authority to trade without per-trade instruction |
-| Non-discretionary mandate | The client instructs the asset manager on each trade; the manager does not trade independently |
-| Fiduciary duty | The legal obligation to act exclusively in the client's interest; a *higher* standard than safekeeping |
-| Safekeeping duty | A contractual, not a fiduciary, obligation to retain assets and process corporate actions correctly |
-| Conflict of interest | When a wealth manager chooses an asset manager that pays the wealth advisor a referral fee rather than selecting on merit |
-| Advisory vs. execution | IB advises on a bond issuance; asset management decides how much to hold in a portfolio |
+They are not universally separate legal entities or regulated activities in every jurisdiction. The precise scope, duties, and permissions depend on the service, agreement, client, and local law.
 
-## 4. How it works (architecture / mechanism)
-The service boundaries are enforced by:
-1. **Identity & authorization:** A client is a single natural person (or legal entity) whose KYC record is tagged with *allowed services*
-2. **Service mesh contracts:** Each service (custody, AM, WM, IB) publishes a contract (e.g., OpenAPI / AsyncAPI) describing its capabilities and boundaries
-3. **Transaction provenance:** Every change of legal title, trade, or advice must be attributable to a specific service identity and a client consent token
-4. **Reconciliation layer:** The bank's internal ledger must reconcile service outputs (e.g., trade confirmations, custody statements, IB mandates) to detect divergences
+## 2. Why the boundaries matter
 
-If the bank does not enforce these, a wealth manager may issue a trade via a brokerage interface that is processed through a custody settlement system, but the wealth manager's CRM does not capture the risk rationale — leaving a gap in the audit trail.
+Clients need to know who is making a decision, who is carrying it out, who is keeping the records, and who is accountable when something goes wrong. A bank that sells several services should make handoffs, authorisations, fees, disclosures, and records clear. This helps prevent an investment instruction from being mistaken for a custody action or an advisory service from being treated as discretionary management.
 
-### 4.1 Diagrams
+## 3. Core concepts
 
-**Diagram A — Service boundary architecture** (highlight critical = revenue, core = function, context = support):
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Client[Client]:::critical --> WM[Wealth Manager]:::core
-    WM --> AM[Asset Manager]:::context
-    WM --> CUST[Custodian]:::context
-    Client --> CUST:::critical
-    AM --> IB[Investment Bank]:::context
-```
+| Term | Meaning |
+|---|---|
+| Mandate | Agreement setting the provider’s authority, service scope, limits, and responsibilities. |
+| Discretionary management | The manager makes investment decisions within the mandate without requesting client approval for every trade. |
+| Non-discretionary service | The client makes or approves investment decisions before the provider acts, as described in the agreement. |
+| Advice | A recommendation or guidance service; its legal meaning and obligations vary by jurisdiction and context. |
+| Conflict of interest | A situation in which a provider’s interests or relationships could affect how it acts for a client. |
+| Issuer | An organisation that creates or offers a financial instrument, such as a company issuing shares or bonds. |
+| Handoff | A transfer of an instruction, information, or responsibility between services or entities. |
 
-**Diagram B — Decision authority flow** (highlight decisions = green, risk = red, money = gold):
+## 4. How the services fit together
+
+1. A client selects one or more services and signs the relevant agreements.
+2. The bank records which legal entity provides each service and which permissions or approvals apply.
+3. The client or asset manager makes an investment decision, according to the mandate.
+4. A broker or trading function executes the order where required.
+5. Settlement transfers cash and securities under market rules.
+6. The custodian records and services the resulting holding, and reports agreed information to the client.
+7. A wealth adviser may help the client understand the wider financial context, within the adviser’s agreed role.
+8. An investment bank may advise an issuer or organisation on a separate capital-raising or transaction activity.
+
 ```mermaid
 flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    Idea[Idea/Goal]:::ok --> AM[Asset Manager Decides]:::risk
-    AM --> Trade[Execute Trade]:::money
-    Trade --> Custody[Custodian Holds]:::ok
-    Custody --> Report[Client Report]:::money
-    class AM risk
+    Client[Client or investor] -->|selects services and gives authority| Services[Service agreements]
+    Client -->|investment goal| AM[Asset manager or client decision]
+    AM -->|authorised trade instruction| Broker[Broker or trading function]
+    Broker --> Settlement[Settlement process]
+    Settlement --> Custody[Custody records and servicing]
+    Custody -->|positions, income, event information| Client
+    Wealth[Wealth manager] -->|planning or advice within mandate| Client
+    Issuer[Company or issuer] -->|capital raising or transaction need| IB[Investment bank]
 ```
 
-**Diagram C — Client onboarding and service tagging** (highlight service/data = blue, context = grey):
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af,color:#000
-    classDef data fill:#fde68a,stroke:#92400e,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Onboarding[Onboarding]:::service --> KYC[KYC/AML Profile]:::data
-    KYC --> WS[Wealth Service?]:::service
-    WS -->|Yes| AM[Asset Manager]:::service
-    WS -->|Yes| CUST[Custodian]:::service
-    KYC --> IB[Investment Banking?]:::service
-    class Onboarding service
-```
+### Architecture questions
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| In-house asset manager + external custody | Bank controls strategy, outsources safekeeping | Conflict of interest if same entity advises and manages | Control vs. regulatory independence |
-| Third-party asset manager + in-house custody | In-house control in both layers | Higher operational cost, regulatory scrutiny on custody | Governance vs. cost |
-| Wealth manager as prime broker (custody + AM + IB) | Easiest client experience | Bribery/conflict risk, expensive | UX vs. governance |
-| Discretionary vs. non-discretionary | Client risk appetite | Client discipline in non-discretionary | Autonomy vs. oversight |
+- Which entity has the client contract for each service?
+- Which system records the client’s authority and mandate limits?
+- How are instructions authenticated and attributed to the party that gave them?
+- Which system is authoritative for a trade, settlement, and client position?
+- How are conflicts identified, disclosed, reviewed, and recorded?
+- How are fees presented so a client can distinguish different services?
+
+## 5. Service combinations and trade-offs
+
+The client’s needs affect how services are combined. These are common design considerations, not assumptions about every client in a segment:
+
+| Client type | Common custody and service considerations |
+|---|---|
+| Individual / retail | Clear statements, accessible support, and straightforward transfer and event notices. |
+| Wealth / family office | Multiple accounts, tailored reporting, coordination across advisers, and clear service responsibilities. |
+| Asset manager or fund | High-volume instructions, fund-level records, reconciliation, and links to investment operations. |
+| Pension fund or insurer | Governance, reporting, oversight, and evidence aligned to their mandate and local rules. |
+| Sovereign or public institution | Cross-border operating arrangements, local market access, and transparent provider oversight. |
+
+The specific requirements come from the client agreement, operating model, asset mix, and jurisdiction.
+
+| Model | Benefit | Concern |
+|---|---|---|
+| One provider offers several services | Fewer client handoffs and a more joined-up experience | Responsibilities and conflicts must remain visible |
+| Separate providers | Clearer separation and choice | More contracts, data sharing, and reconciliation between firms |
+| Bank group with separate entities | Can combine shared technology with legal and operational separation | Requires governance and clear intercompany arrangements |
+| Discretionary management with custody | The manager can act within agreed investment limits while another service records holdings | Mandate, instruction authority, and responsibility for errors must be clear |
 
 ## 6. Relationships to sibling topics
-- **Custody:** A prerequisite and a sub-service for asset management and wealth management; not a prerequisite for investment banking (which may hold proceeds in a separate settlement account).
-- **Asset management:** A consumer of custody; a provider of instructions to IB (e.g., negotiating a private placement with an IB syndicate).
-- **Wealth management:** An orchestrator; it calls AM, CUST, and IB, and must not conflate their outputs without reconciliation.
-- **Investment banking:** An originator of deals; its advisory or underwriting output becomes a potential custodial asset only after settlement.
 
-## 7. Banking / financial-services context 💳
-In 2008–2009, several European wealth houses were fined by national supervisors for "recommending" the bank's own asset management products to custody clients without disclosing that the wealth advisor was also compensated by the asset manager (a conflict of interest under MiFID I and later MiFID II). The banks involved had integrated CRM and custody systems, but no automated conflict-of-interest scan. The architectural fix: tag every product recommendation with a *disclosure flag* and an *orphan review* by compliance before execution. The lesson: wealth, custody, and asset management are technically separable services, and the enterprise architecture must enforce that separability in data and workflow, not just in org charts.
+- **Custody value chain:** Shows where holdings enter, settle, are serviced, and are reported.
+- **Onboarding and account structure:** Capture client identity, legal relationships, and service mandates.
+- **Trade settlement:** Connects an investment decision to the movement of cash and securities.
+- **Client service model:** Explains who communicates with the client and resolves questions.
+- **Economics and fees:** Separates charges for custody, management, advice, and issuer services.
 
-## 8. Reference architecture / worked example
-**Problem:** A Swiss universal bank wants to offer a new "wealth + custody" product combining private banking, asset management, and SIX SIS custody.
-**Decision:** Use a service mesh where (1) the wealth manager is a separate legal entity with its own KYC registry, (2) the asset manager is a distinct service with discretionary mandates, and (3) the custodian is a third-party sub-custodian. A central reconciliation service matches trade instructions to custody holdings daily.
-**ADR:**
+## 7. Banking context
+
+Banks may combine several services, but obligations depend on what is actually performed and by which entity. Some services may create conflicts that require controls or disclosure; specific legal duties vary by jurisdiction and product. Do not assume every wealth manager is a fiduciary, every custodian has only a contractual duty, or every group must use a separate legal entity for each service. Legal and compliance teams should confirm the relevant definitions.
+
+Operationally, the bank should maintain clear records of client instructions, decision authority, execution, settlement, and resulting positions. If an issue arises, the bank should be able to trace the chain without guessing which team acted.
+
+## 8. Worked example
+
+**Hypothetical:** A client receives planning advice from a wealth adviser, appoints an external asset manager, and holds assets through the bank’s custody service.
+
+**Design:** The client’s agreements identify the adviser’s role, the manager’s discretionary authority and limits, and the custodian’s record-keeping and servicing responsibilities. The asset manager sends an authorised trade instruction to the broker or settlement function. The custodian updates the client position after settlement and sends agreed reporting. A service issue is routed to the responsible team, and all handoffs retain a shared reference.
+
+**Decision record:**
+
 ```markdown
-# ADR-02: Service Boundaries for Integrated Wealth+Custody
+# ADR-SVC-01: Service boundaries for a combined client relationship
 ## Status
-Accepted
+Proposed
 ## Context
-Onboarding new universal banking product; risk of conflict-of-interest and data silo.
+The client uses planning, investment management, and custody services across multiple providers.
 ## Decision
-Three separate services with a reconciliation hub and a conflict-of-interest scanner.
+Maintain a service map linking each agreement, decision authority, system of record, fee, and issue owner.
 ## Consequences
-- + Regulatory safe harbor (MiFID II compliance).
-- + Client-trust transparency.
-- - Higher integration cost; need daily reconciliation.
-- - Three-party contract matrix.
+- The client and operations teams can identify who is responsible for each action.
+- Provider changes require updates to mandates and system permissions.
+- Data sharing must follow client permissions and bank policy.
 ## Alternatives considered
-1. Single integrated platform (rejected: too high regulatory risk).
-2. Separate legal entities only (rejected: too high cost).
+1. Treat the whole relationship as one service; rejected because responsibilities and authority become unclear.
 ```
 
-## 9. Maturity & adoption signals
-- **Adopt when:** the bank has a separate compliance layer for conflict-of-interest scanning, and a reconciliation engine between service outputs.
-- **Anti-signals:** wealth manager and asset manager use the same CRM without import/export controls.
-- **Common failure modes:** (1) wealth advisor recommends in-house asset manager without disclosure, (2) custody and trading ledgers diverge, (3) client thinks one provider, but three regulated entities are involved.
+## 9. Adoption signals
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|-----------------|
-| Custody vs. asset management | Custody holds; asset management decides |
-| Wealth management vs. asset management | WM is holistic planning; AM is investment only |
-| Investment banking vs. asset management | IB advises on capital raising; AM buys/sells |
-| Non-discretionary vs. discretionary | Non-discretionary = client instructs each trade; discretionary = manager decides |
+- **Ready:** Agreements, permissions, fees, decision authority, and system ownership are mapped for each service.
+- **Not ready:** A staff member cannot tell whether an instruction is advice, a client decision, a trade, or a custody update.
+- **Common failures:** Treating a group brand as a single legal provider, unclear trade authority, hidden fees, and conflict controls that exist only in policy documents rather than workflow.
 
-## 11. Tools & standards to know
-- **MiFID II / AIFMD / UCITS:** Regulatory definitions of investment services and conflicts
-- **ISO 20022:** For settlement and corporate action messaging
-- **SimCorp/Advent/FIS:** Systems that historically conflate custody and AM records; need reconciliation
-- **Tooling:** Alphasense, Bloomberg, regulatory surveillance for conflict-of-interest alerts
+## 10. Common misunderstandings
 
-## 12. ADR template (ready to fill in)
-```markdown
-# ADR-{{NN}}: {{decision}}
-## Status
-Accepted | Proposed | Deprecated
-## Context
-{{...}}
-## Decision
-{{...}}
-## Consequences
-- Positive ...
-- Negative ...
-- ...
-## Alternatives considered
-1. ...
-2. ...
-```
+| Misunderstanding | Correct explanation |
+|---|---|
+| “The custodian chooses what to buy.” | Investment decisions normally belong to the client or an authorised manager, subject to the service agreement. |
+| “Wealth management always includes asset management.” | Wealth management scope varies; some providers advise or coordinate without managing a portfolio. |
+| “Investment banking manages client portfolios.” | Investment banking generally serves issuers and organisations; it is distinct from individual portfolio management. |
+| “One bank brand means one responsibility.” | A group may have several entities, contracts, and service teams. |
 
-## 13. Practice — apply it
-1. **Recall:** distinguish custody, asset management, wealth management, and IB in one sentence each.
-2. **Model:** produce an ArchiMate diagram showing four distinct services with relations and a reconciliation hub.
-3. **ADR:** write a decision doc on whether to build or buy an integrated wealth+custody platform.
-4. **Defend:** roleplay explaining the conflict-of-interest risk to a CRO.
+## 11. Tools and standards
+
+Use a service catalogue, legal-entity map, client mandate store, identity and authorisation controls, trade and settlement records, conflict-management process, and client disclosure materials. Record regulatory sources for the relevant jurisdiction rather than applying a global label to every service.
+
+## 12. Decision checklist
+
+For each service, record provider entity, client agreement, scope, decision authority, permissions, system of record, instructions, data sharing, fees, conflicts, handoffs, and issue owner.
+
+## 13. Practice
+
+1. Explain the four services in plain language and give one example for each.
+2. Draw a trade from client decision through settlement to custody records.
+3. Identify the responsible party for a wrong investment decision, a failed settlement, and an incorrect statement.
+4. Map the systems and agreements for a client using multiple providers.
 
 ## Summary
-The boundaries between custody, asset management, wealth management, and investment banking are not merely product labels; they are regulatory and operational boundaries. A bank's enterprise architecture must treat them as distinct, independently auditable services with clear ownership, conflict scans, and reconciliation. The greatest risk is not operational failure within a single service, but the collision of services when a wealth advisor's recommendation, an asset manager's trade, and a custodian's holding are not ring-fenced. When you can explain where the liability lies if the trade is wrong, you have drawn the boundary correctly.
+
+Custody, asset management, wealth management, and investment banking can sit within one group, but they answer different client needs and carry different responsibilities. Clear agreements, authority records, system ownership, and handoffs help the bank explain who decided, who acted, and who maintains the client’s records.
 
 ---
-**Status:** ✅ Covered
-*Last updated: 2026-06-22*
 
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ✅ Covered  
+*Last updated: 2026-11-30*

@@ -1,195 +1,153 @@
-# C7-03 Fraud Error Cyber — DETAIL
-> **Category:** C7 — Risks & Controls · **Difficulty:** ●/◑/○/◔ · **Banking-relevant:** yes / 💳
+# [C7] Fraud, error, and cyber risk — DETAIL
+
+> **Category:** C7 Risk & Control · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳  
 > **Companion brief:** `briefs/C7-03-fraud-error-cyber.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An architect or operations lead designing controls and incident response across custody processes.
 
----
+## 1. Definition
 
-## 1. Precise definition
-Fraud, error, and cyber are distinct categories of risk, but in modern banking custody and treasury they converge into a single incident class: a **technology-enabled financial crime** where an attacker exploits an information-security vulnerability (cyber) to execute a deceptive scheme (fraud) that may also involve unintentional mistakes (error) in the detection or correction chain.
+Fraud, error, and cyber risk are related but distinct:
 
-The 2023 ISO 37301 / ICG 2593 framework treats them as overlapping circles in a Venn diagram:
-- **Fraud:** Intentional deception for financial gain.
-- **Error:** Unintentional deviation from correct procedure or data.
-- **Cyber:** Threat exploiting IT, people, or process vulnerabilities.
+- **Fraud** involves deliberate deception or concealment for an improper benefit.
+- **Error** is an unintentional mistake or omission in a process, record, or decision.
+- **Cyber risk** concerns threats to systems, networks, devices, or information, including loss of confidentiality, integrity, or availability.
 
-A single incident can be 100% fraud (phishing to authorize an unauthorized wire), 100% error (a fat finger in a block-trade), or 100% cyber (a ransomware attack on the custody platform). Most mature incidents are 80–100% on two or three axes simultaneously.
+One event can involve several of these. The initial classification may change as evidence emerges. A bank should apply its approved taxonomy and applicable reporting rules rather than treat these terms as mutually exclusive.
 
-## 2. Why it exists (the problem it solves)
-Historical crisis after crisis showed the cost of siloed governance:
-- **2008 Lehman:** Repo 105 transactions (fraud + ethical error) hidden by accounting manipulation (error) aided by deliberately complex legal structures (fraud).
-- **2022 Silicon Valley Bank collapse:** A 42-billion-dollar interest-rate error (error) on a Treasury-duration hedge, which was not caught because the risk team had merged with IT Security after a prior incident (governance reset), and the monitoring system had a configuration drift that was a cyber-hygiene gap.
-- **2022 Colonial Pipeline / 2023 Change Healthcare:** Not bank custody, but they show that cyber + fraud (ransomware payment) + human error (delayed patching) = ecosystem collapse.
+## 2. Why it matters
 
-In banking custody specifically, the convergence is acute because:
-- Custody platforms are high-value, high-frequency, and highly automated.
-- The "human in the loop" (dealer, relationship manager, compliance reviewer) is the weakest link in automation.
-- Regulatory frameworks (DORA, FCA SYSC 6, SEC 17 CFR 240.17a-4, Basel III) each touch a different axis, yet an incident must be reported through all.
+Custody processes move or record valuable assets and depend on messages, staff, providers, and client instructions. A false instruction may be enabled by a compromised mailbox; an outage may delay a legitimate settlement; or a manual error may create an incorrect position without malicious intent. Siloed response can delay asset protection, evidence preservation, recovery, and required notifications.
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| CN (Corrupted Narrative) | A deceptive story or document used to exploit an authorized process. |
-| DPSA (Detect-Protect-Suppress-Avoid) | A layered security posture: detect threats, protect assets, suppress attacks, avoid damage. |
-| Business Email Compromise (BEC) | Email-based fraud targeting treasury or corporate-finance functions to initiate unauthorized payments. |
-| Social engineering | Psychological manipulation to induce an authorized user to perform an unauthorized action or disclose credentials. |
-| Cybersecurity resilience | The ability to prepare for, respond to, and recover from cyber incidents while maintaining critical operations, per DORA Article 9. |
-| Root cause analysis (RCA) | A structured method (e.g., 5 Whys, FMEA) to identify the fundamental contribution of fraud, error, and cyber in an incident. |
+## 3. Core terms
 
-## 4. How it works (architecture / mechanism)
-A bank’s converged fraud-error-cyber architecture has six layers:
-- **Layer 1 — Identity and access:** Core SoD + IAM + phishing-resistant MFA.
-- **Layer 2 — Transaction authorization:** Dual-control, behavioral analytics, and rule-based anomaly detection.
-- **Layer 3 — Network and endpoint:** EDR / XDR / SOAR for real-time threat detection and automated response.
-- **Layer 4 — Indicators of compromise (IOC):** Threat intel feeds (financial-crime focused, e.g., PCI SSC, FS-ISAC) integrated with treasury transaction monitoring.
-- **Layer 5 — Control validation:** Daily reconciliation, exception reporting, and model-based error detection (e.g., trade-capture vs. settlement mismatch).
-- **Layer 6 — Governance and reporting:** Unified incident classification, 72-hour DORA reporting, and 24-hour SAR / STR (if applicable).
+| Term | Meaning |
+|---|---|
+| Social engineering | Manipulating a person into sharing information or taking an unsafe action. |
+| Business email compromise | Fraud using or impersonating an email account to influence a payment, instruction, or sensitive disclosure. |
+| Incident | An event requiring assessment and response under the bank’s incident process. |
+| Control failure | A safeguard did not operate as designed or did not prevent or detect the event. |
+| Containment | Immediate steps to limit further harm while preserving evidence. |
+| Root-cause analysis | Review of contributing causes and control weaknesses after stabilisation. |
+| Near miss | An event that did not cause loss but exposed a weakness or could have caused harm. |
 
-The key architectural principle is that **no single control satisfies all three axes**. A strong SoD rule (strong control) reduces fraud; a real-time reconciler reduces error; an EDR agent reduces cyber. The convergence detector is a **security data lake / SOAR platform** that correlates low-fidelity events (phishing-click, failed reconciliation, IOC match) into a medium-fidelity incident.
+## 4. How response works
 
-### 4.1 Diagrams
+1. **Detect or receive a report:** A staff member, client, monitoring tool, or provider raises a concern.
+2. **Triage:** Record what is known, preserve relevant evidence, assess potential asset or service impact, and involve fraud, operations, security, legal, and compliance as appropriate.
+3. **Contain:** Apply proportionate measures such as verifying instructions through a trusted channel, restricting a credential, stopping a pending instruction, or isolating an affected system.
+4. **Investigate:** Establish intent, actions, data or systems affected, transactions involved, provider dependencies, and control failures.
+5. **Recover:** Restore systems or records, reconcile positions and cash, resolve client impacts, and confirm that operations can safely resume.
+6. **Notify:** Make client, law-enforcement, regulator, insurer, or other notifications where required by applicable rules and policy.
+7. **Learn:** Document root causes, control improvements, accountable owners, and deadlines; track completion.
 
-**Diagram A — Core structure** (highlight load-bearing parts = amber, supporting = grey):
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Identity[Identity / IAM + MFA]:::context --> Auth[Authorization / Dual Control]:::core
-    Auth --> Detect[Intelligence / SOAR]:::critical
-    Detect --> Repress[Suppress / Block]:::core
-    Repress --> Report[Unified Incident Report]:::context
-    Detect -.->|Correlates'| Error[Error / Reconciliation]:::context
-    Detect -.->|Correlates'| Fraud[Fraud / CN Analysis]:::context
-```
-
-**Diagram B — Lifecycle / flow** (highlight decision points = green, failures = red, money = gold):
 ```mermaid
 flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    Event[Phishing / Exploit / Mis-hit]:::ok --> Detect[Automated Detection]:::critical
-    Detect --> Classify{Classify Axis}:::ok
-    Classify -->|Fraud'| SAR[File SAR / STR' Regulatory Report]:::money
-    Classify -->|Error'| Fix[Fix / Settle / Coop]:::ok
-    Classify -->|Cyber'| IR[Incident Response' Contain]:::risk
-    IR --> Recover[Recover / Resume]:::ok
+    Detect[Report or alert] --> Triage[Assess impact and preserve evidence]
+    Triage --> Contain[Contain immediate risk]
+    Contain --> Investigate[Investigate intent, process, and technology]
+    Investigate --> Recover[Recover service and reconcile records]
+    Recover --> Notify[Notify parties as required]
+    Notify --> Improve[Correct controls and track actions]
+    Improve --> Monitor[Monitor for recurrence]
 ```
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| SIEM-only monitoring + manual triage | Small custody desk; low volume | High-frequency retail / payment rails | Cost vs scale |
-| SOAR-driven automated playbooks | Large, standardized workflows (payments, reconciliations) | Highly customized / bespoke client services | Speed vs flexibility |
-| Deception technology (honeypots, fake accounts) | High-value fraud targeting (whaling, CN in repo) | Compliance-heavy jurisdictions (US, EU) | Early detection vs legal/regulatory risk |
-| Zero-trust network architecture (ZTA) | Multi-cloud, outsourced infrastructure | Legacy mainframe custody core | Security-by-design vs migration cost |
+### Three lenses for investigation
+
+- **Intent:** Was there evidence of deliberate deception or unauthorised benefit?
+- **Process:** Did a person or procedure make an unintentional mistake, or did a control fail?
+- **Technology:** Were systems, credentials, data, networks, or providers compromised or unavailable?
+
+Do not decide intent solely from the financial outcome. An unauthorised transfer can be caused by fraud, error, cyber compromise, or a combination.
+
+## 5. Control options and trade-offs
+
+| Control | Helps with | Limitation |
+|---|---|---|
+| Dual approval for sensitive changes | Reduces risk from one person acting alone | Colluding approvers or weak verification can still defeat it |
+| Independent callback through a trusted contact channel | Verifies high-risk instructions | Needs current contact records and staff training |
+| Role-based access and least privilege | Limits what an account or staff member can do | Incorrect role design can overgrant access |
+| Reconciliation and exception monitoring | Finds mismatched or unauthorised records and movements | Detection may occur after an event; matching rules need care |
+| Security monitoring and endpoint controls | Detects some compromise or suspicious system activity | Alerts need triage and do not prove fraud by themselves |
+| Incident exercises and recovery tests | Improve readiness and coordination | Must reflect real providers, data, and business cut-offs |
 
 ## 6. Relationships to sibling topics
-- **DPSA:** DPSA is the umbrella framework; fraud-error-cyber convergence is the scenario set within DPSA’s "detect" and "protect" layers.
-- **Strong control:** Strong controls (C7-02) are the individual mechanisms; fraud-error-cyber is the *landscape* in which they must operate.
-- **Risk categories (C7-01):** Each axis maps to a risk category (fraud = operational, error = operational, cyber = IT risk / TPRM / third-party).
 
-## 7. Banking / financial-services context 💳
-Under DORA (EU Regulation 2022/2554), a digital operational resilience incident must be reported within 72 hours to the competent authority (Art. 18). The incident classification must include its **nature** (fraud, error, cyber) and its **impact** (service disruption, financial loss, data breach). A custody platform that experiences a ransomware attack causing a 4-hour settlement delay must simultaneously:
-- File a DORA incident report (cyber).
-- Assess whether the delay was caused by a process error (e.g., missing backup verification) or by fraud (e.g., wallet-drain malware).
-- Report to its national FIU if the attacker used the bank’s systems for money laundering (fraud).
+- **Risk categories:** Places these events within the bank’s operational, financial-crime, and technology risk taxonomies.
+- **Strong control:** Provides governance, ownership, and independent review.
+- **Break management:** Handles operational mismatches that may indicate error, fraud, or a technical issue.
+- **Cyber resilience:** Focuses on preparing for, responding to, and recovering from technology incidents.
+- **Financial crime controls:** Address suspicious activity, sanctions, money laundering, and related obligations.
 
-Under the FFIEC IT Handbook (Part 2) and the OCC IT Examination Handbook, a bank’s **third-party risk management** (TPR) program must ensure that its fintech / custody-as-a-service providers have cyber resilience plans. A custody bank using a cloud provider that suffers a data breach (cyber) and does not inform the bank for 30 days (grievance / error) violates both DORA and the OCC’s third-party risk standards.
+## 7. Banking and regulatory context
 
-A real-world consequence: In 2024, a global asset manager suffered a 200-million-dollar loss when a phish-compromised relationship manager initiated a repo trade using a CN. The trade exploited a latency bug in the telecom provider (cyber), and the operations team missed the settlement mismatch because the reconciliation system had a known data-type error (error). The board classified the incident as "all three" and the CRO had to testify before the supervisory college.
+The bank should use its current incident management and regulatory-reporting processes. Obligations depend on the entity, event, affected service, data, and jurisdiction. EU DORA (Regulation (EU) 2022/2554) establishes ICT risk-management, incident-management and reporting, resilience-testing, information-sharing, and ICT third-party-risk requirements for in-scope financial entities. It does not mean every fraud, error, or operational event is reported identically or that all categories have one universal deadline.
 
-## 8. Reference architecture / worked example
-Problem: A European custody bank (custody-only, prime + agency services) must upgrade its detection capabilities to satisfy DORA and to reduce a 400-million-year-over-year fraud loss from treasury-related CN attacks.
+Source: [Regulation (EU) 2022/2554 — EUR-Lex](https://eur-lex.europa.eu/eli/reg/2022/2554/oj?uri=CELEX%3A32022R2554).
 
-Decision: The bank implements a "converged threat detection" program with three convergence points:
-1. **Identity-to-transaction:** Correlates MFA failure alerts (cyber) with same-day payment anomalies (fraud).
-2. **Network-to-reconciliation:** Correlates EDR-detected malware on a workstation (cyber) with failed reconciliations (error).
-3. **IoC-to-trade:** Correlates threat-intel IOCs (cyber) with new counterparty pain-point patterns (fraud / error).
+For a custody operation, preserve a traceable record of the event, affected accounts and transactions, decisions, approvals, notifications, and reconciliation. Legal and compliance teams determine external reporting obligations.
 
-ADR-012: Converged Fraud-Error-Cyber Detection for Custody Platform
-- **Status:** Accepted
-- **Context:** DORA Article 18 requires unified incident reporting; 400M year-over-year loss from treasury CN attacks.
-- **Decision:** Implement a SOAR platform (e.g., Splunk SOAR, Cortex XSOAR) that ingests IAM logs, EDR alerts, and settlement-reconciliation exceptions into a single case-management queue.
-- **Consequences:**
-  - Positive: Single source of truth; 70% faster MTTR for incidents.
-  - Negative: Integration cost for 3 disparate systems; need for a dedicated SOC-2 security team.
-  - Mitigate: Phased rollout starting with high-value counterparty accounts.
-- **Alternatives considered:**
-  1. Buy a single-vendor suite (e.g., IBM QRadar + Resilient) vs. best-of-breed (Splunk + XSOAR + AWS Detect & Respond).
-  2. Keep siloed teams (Fraud Ops, IT Security, Ops) → rejected; DORA requires unified reporting.
+## 8. Worked example
 
-### 8.1 Reference diagram
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray:5
-    IDP[Identity / IAM / EDR]:::data --> SOAR[SOAR / SIEM]:::service
-    SOAR --> Trade[Trade / Settlement]:::data
-    SOAR --> Reconc[Reconciliation Exception]:::data
-    SOAR --> Report[DORA / SAR Report]:::service
-    Report -.->|Boundary: SIEM / SOAR| IdP
-    Trade -.->|SOX / FRB| Reconc
-    Report -.->|SIEM| IdP
-```
+**Hypothetical:** A client reports an unexpected change to settlement instructions. A payment is pending, and the client’s relationship manager recently received a suspicious email.
 
-## 9. Maturity & adoption signals
-- **Adopt when:** You have >100 incidents/year, a GRC tool, and a SOC / CIRT program.
-- **Anti-signals (don't adopt yet):** You have not defined a unified classification scheme; your fraud, IT security, and ops each submit separate reports to the CISO.
-- **Common failure modes:**
-  1. **Correlation fatigue:** Too many low-fidelity alerts produce alert-fatigue burnout; enforce ML-based triage before human review.
-  2. **False-positive flood:** IoC feeds generate alerts for internal IPs; whitelist known internal ranges and validate before suppression.
-  3. **Incident misclassification:** The first classification (fraud vs cyber vs error) biases the entire response; require a 2-person review before incident disclosure.
+**Response:** Operations pauses or verifies the pending instruction using the approved process. Security checks whether the mailbox or credentials were compromised. Fraud investigators assess impersonation and intent. Operations reconciles the client and provider records, while legal and compliance determine notification obligations. The bank records the evidence and follows the incident through recovery and corrective actions.
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|------------------|
-| Fraud vs Error | Intent is the only differentiator; ask "was this done on purpose to deceive?" |
-| Cyber vs fraud | Cyber is the *mechanism*; fraud is the *motive*. If both, classify by primary harm (financial loss = fraud; regulatory breach = cyber). |
-| CN vs phishing | CN is the deceptive *narrative*; phishing is the *channel*. A CN can be delivered by email, phone, or fake website. |
+**Decision record:**
 
-## 11. Tools & standards to know
-- **Frameworks / IR-2 / NINE:** DORA (EU) Arts. 9, 10, 18, 33, 41; FFIEC IT Examination Handbook; OCC OCC 2013-29 (Third-Party Risk Management); Basel III/IV (operational risk); ISO 27001:2022, ISO 27224:2022.
-- **Common tooling:** Splunk SOAR / XSOAR / QRadar, SentinelOne / CrowdStrike / Cortex XDR, Snyk / Veracode (Cyber), Addition of Bifrost / Pattern (fraud), Celent / novex (blockchain forensics), Grafana / Datadog (continuous monitoring), ServiceNow (incident management).
-- **Mandatory reading:** "Financial Crime Compliance" (CFA Institute); "The Anatomy of an Insider Threat" (Gartner); DORA Final Delegated Act; OCC Advisory Letter 2021-11 (Third-Party Risk Management).
-
-## 12. ADR template (ready to fill in)
 ```markdown
-# ADR-012: Converged Fraud-Error-Cyber Detection for Custody Platform
+# ADR-RISK-03: Shared custody incident triage
 ## Status
-Accepted
-
+Proposed
 ## Context
-DORA Article 18 requires unified incident reporting; 400M year-over-year loss from treasury CN attacks.
-
+Potentially fraudulent instructions can involve operations, security, and client-service teams.
 ## Decision
-Implement a SOAR platform that ingests IAM logs, EDR alerts, and settlement-reconciliation exceptions into a single case-management queue.
-
+Use one incident record with linked fraud, operational, and cyber assessments, a named incident lead, and separate accountable owners for required actions.
 ## Consequences
-- Positive: Single source of truth; 70% faster MTTR for incidents.
-- Negative: Integration cost for 3 disparate systems; need for a dedicated SOC-2 security team.
-- Mitigate: Phased rollout starting with high-value counterparty accounts.
-
+- Teams share evidence and status without losing specialist ownership.
+- Access to sensitive incident information must be controlled.
+- Reporting classifications and deadlines remain jurisdiction- and event-specific.
 ## Alternatives considered
-1. Buy a single-vendor suite (e.g., IBM QRadar + Resilient) vs. best-of-breed (Splunk + XSOAR + AWS Detect & Respond).
-2. Keep siloed teams (Fraud Ops, IT Security, Ops) -> rejected; DORA requires unified reporting.
+1. Separate tickets with no shared reference; rejected because critical facts may be missed.
+2. One team owns every incident; rejected because specialist decisions still require accountable experts.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** define the fraud-error-cyber intersection in 2 min without notes.
-2. **Model:** produce an ArchiMate diagram showing the 6 detection layers.
-3. **ADR:** write a decision doc applying converged detection to a new stablecoin-custody workflow in §8.
-4. **Defend:** roleplay explaining the DORA 72-hour reporting requirement to a non-technical CIO who says "cyber is IT Security's problem."
+## 9. Adoption signals
+
+- **Ready:** Reporting channels, incident lead, evidence handling, escalation paths, recovery steps, and notification decision-makers are defined.
+- **Not ready:** Teams do not know how to stop a pending instruction or preserve evidence.
+- **Common failures:** Treating the first classification as final, delaying containment while debating labels, and closing a case before client positions and cash are reconciled.
+
+## 10. Common misunderstandings
+
+| Misunderstanding | Correct explanation |
+|---|---|
+| “Cyber means fraud.” | A cyber event may have no fraudulent intent or financial gain. |
+| “An error is harmless if it was accidental.” | Unintentional errors can still cause material loss or client harm. |
+| “Every event must fit one category.” | Multiple classifications may apply and can change as facts emerge. |
+| “A monitoring tool proves intent.” | Tools produce signals; investigation establishes what happened. |
+| “One platform creates a single source of truth.” | Case tools support coordination; authoritative transaction, client, and system records remain important. |
+
+## 11. Tools and standards
+
+Use the bank’s approved identity and access management, endpoint and network monitoring, security information and event management, case management, reconciliation, and recovery tools. Select tools based on coverage and integration; no product alone prevents fraud, error, and cyber incidents. Apply current primary regulations and bank policies for reporting and retention.
+
+## 12. Decision checklist
+
+Identify detection sources, incident owner, evidence preservation, containment authority, client impact, system and provider impact, reconciliation needs, notification decisions, recovery criteria, root-cause review, and action tracking.
+
+## 13. Practice
+
+1. Classify a compromised email that leads to a wrong settlement instruction using all three lenses.
+2. Identify immediate steps to protect assets and preserve evidence.
+3. Draw the coordination between security, fraud, operations, legal, and client service.
+4. Explain why regulatory reporting deadlines must be checked for the specific event and jurisdiction.
 
 ## Summary
-Fraud, error, and cyber are no longer separate chapters in a bank’s risk report; they are a single incident class in modern custody and treasury. The architect’s job is to build detection and response layers that span all three axes, because a single control never stops a converged attack. The law (DORA, FFIEC, OCC) now requires unified reporting and unified testing. A custody bank that treats them as silos will discover, at the worst possible moment, that the phish, the bug, and the bad trade all landed on the same day—and the three response teams had no common language to stop it.
+
+Fraud, error, and cyber risk describe different aspects of events that may overlap in custody operations. A strong response preserves evidence, contains immediate harm, coordinates specialist teams, reconciles client records, and applies the correct notification rules. Classification supports the response; it should not delay it.
 
 ---
-**Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2025-09-16*
 
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ✅ Covered  
+*Last updated: 2026-11-30*

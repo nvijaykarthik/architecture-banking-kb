@@ -53,4 +53,4 @@
 > ☐ Not started · See detail doc: `details/C1-05-custody-value-chain.md`
 >
 > ---
-> **One diagram required. Both placeholders replaced. Both brief + detail must exist before ✓.**
+> **Both brief and detail must exist and include a Mermaid diagram before marking covered.**

@@ -1,57 +1,53 @@
-# [C3] Global regulation landscape (US SEC, EU CSDR / EMIR, UK, Asia) — BRIEF
+# [C3] Global custody regulation — BRIEF
 
 > **Category:** C3 Regulatory, Risk & Compliance · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳
 
-> **One-liner:** Global custody regulation is a patchwork of sovereign securities-laws frameworks (SEC, CSDR/EMIR, FCA, APAC MTF) that govern legal ownership, settlement, reporting, and ICT resilience.
+> **In one sentence:** Custody regulation is a collection of jurisdiction-specific rules that apply to particular firms, assets, services, and client relationships.
 
-> **Why an enterprise architect / trainee cares:** Every custody design decision — account structure, CSD selection, data model, reconciliation rules — must map to at least one regulator. Neutral design choices (e.g., one global ledger) become expensive liabilities when jurisdictions conflict on legal ownership.
+> **Why this matters:** A system can support several markets, but the bank still needs to know which legal entity performs each service and which local rules apply to client assets, settlement, reporting, and resilience.
 
-## Quick definition
-Custody regulation is the set of cross-border rules that determine who legally owns client assets, how they must be held, where they must be reported, and what resilience standards apply. No two major jurisdictions write the same rule, so the bank's architecture must be parameterized by jurisdiction, not monolithic.
+## Quick explanation
 
-## Key ideas / terms
-- **CSDR:** EU law forcing legal ownership in CSD records and T+1 settlement; failure = restricted CSD participation.
-- **EMIR:** EU OTC derivatives rule requiring trade reporting to repositories and clearing where mandated.
-- **SEC Rule 15c3-3:** US reserve formula — daily collateral coverage must exceed debits.
-- **DORA:** EU digital-operational-resilience regulation with incident-reporting and testing mandates.
-- **LOU:** Letter of Understanding between custodian and CSD; defines rights, obligations, and account structure.
-- **FATF-9:** Wire-transfer and VAS-provider rules applied to custody and crypto.
+There is no single global custody rulebook. Requirements depend on the bank’s role, the asset and client type, where the service is provided, and which market infrastructure is involved. A regulation may govern a specific activity—such as a broker’s handling of customer property or the resilience of a financial entity—without defining every custody arrangement.
 
-## The mental model
-Treat jurisdiction as the horizontal axis of your custody reference architecture, and function (assets, settlement, reporting) as the vertical axis. A 2×2 matrix of (EU, US, UK, APAC) × (assets, settlement, reporting, resilience) is the minimal model a bank designs for. Ignoring this matrix means designing a "global" solution that works in 70% of jurisdictions and fails audibly in 30%.
+## Key terms
 
-## One diagram (mandatory)
+- **Jurisdiction:** The country or legal region whose rules may apply.
+- **Regulated entity:** The legal company authorised or supervised for a particular activity.
+- **Client-asset safeguarding:** Rules and controls for holding, recording, and protecting client money or securities.
+- **Market infrastructure:** Systems such as a central securities depository or clearing house, subject to their own rules and oversight.
+- **Applicability:** Whether a rule applies to this entity, service, client, and asset.
+
+## Mental model
+
+Start with the actual service and legal entity, then map the applicable rules and evidence. Do not begin with a list of acronyms and assume each applies to every custody service.
+
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    A[Client]:::core --> B[Bank (Custodian)]:::critical
-    B --> C[CSD (Legal title)]:::critical
-    B --> D[CCP (Margin)]:::core
-    B --> E[Local CSD (Cross-border)]:::context
-    E -.-> C
+flowchart LR
+    Service[Service and client] --> Entity[Legal entity and permissions]
+    Entity --> Jurisdiction[Relevant jurisdiction]
+    Asset[Asset and market] --> Rules[Applicable rules]
+    Jurisdiction --> Rules
+    Rules --> Controls[Controls and records]
+    Controls --> Evidence[Reporting, audit, and oversight evidence]
 ```
 
-## When to use / when NOT to use
-- ✅ **Use when:** Designing a cross-border custody stack, choosing a CSD, or mapping legal-ownership rules.
-- ⚠️ **Avoid when:** Treating regulation as a one-time compliance checklist; it is an ongoing architecture driver.
+## Examples of rule families
 
-## Banking example
-**BNP Paribas Securities Services** maintains separate legal entities in DE, FR, and NL to comply with CSDR legal-ownership rules. A single "European" account structure fails because French courts require legal separation for ERISA-type pension assets, while German rules allow omnibus for retail segregation.
+- US broker-dealer rules include customer-protection requirements for firms that carry customer cash and securities.
+- EU rules include frameworks for fund depositaries, investment services, central securities depositories, derivatives, and digital operational resilience.
+- The UK and Asia-Pacific each have separate national rules; requirements should be checked country by country.
 
-## Common confusions
-- **EMIR vs CSDR:** EMIR is OTC derivatives and repo; CSDR is CSDs and settlement discipline.
-- **MiFID II vs MiFIR:** MiFID II = markets framework; MiFIR = transaction reporting details.
-- **DORA vs NIS2:** DORA = financial-sector ICT resilience; NIS2 = broader EU critical infrastructure.
+## Common mix-ups
 
-## Interview / recall prompt
-- "Name three regulators that govern custody in your jurisdiction and one rule each."
-- "Why can't we run one global ledger for all client assets?"
-- "What does CSDR legal-ownership actually mean in a custody platform?"
+- **Regulator vs. regulation:** A regulator supervises or enforces; a regulation or rule sets requirements.
+- **CSDR vs. EMIR:** CSDR covers central securities depositories and settlement discipline; EMIR covers derivatives-market obligations.
+- **Global architecture vs. global rule:** A shared platform may be possible, but legal and operational controls still need local scope.
 
-## Status
-☐ Not started · See detail doc: `details/C3-01-global-regulation.md`
+## Starting sources
 
----
-**One diagram required. Both brief + detail must exist before ✓.**
+- [SEC Rule 15c3-3 customer-protection guidance](https://www.sec.gov/about/divisions-offices/division-trading-markets/division-trading-markets-compliance-guides/guide-broker-dealer-registration)
+- [EU UCITS Directive, Article 22](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009L0065-20260416)
+- [CPMI-IOSCO Principles for Financial Market Infrastructures](https://www.bis.org/committees/cpmi/pfmi/overview)
+
+**Status:** See the companion detail: `details/C3-01-global-regulation.md`.

@@ -1,57 +1,63 @@
 # [C1] What is custody? — BRIEF
+
 > **Category:** C1 Foundations · **Difficulty:** ● · **Banking-relevant:** yes / 💳
 
-> **One-liner:** Custody is the safekeeping and record-keeping of securities, enforced by legal ownership separation and operational servicing, so the asset owner retains economic benefits while the custodian mitigates fraud, loss, and settlement failure.
+> **In one sentence:** Custody is the service that keeps a reliable record of a client’s investments, protects them under the rules that apply, and helps handle payments and events such as dividends.
 
-> **Why an enterprise architect / trainee cares:** If you cannot distinguish custody from asset management, your bank's reference architecture will conflate client imperative trading authority with holding rights. That conflation creates phantom service contracts, double-charged fees, unbanked operational risk, and a regulator-visible gap between legal ownership and beneficial ownership.
+> **Why a bank architect or trainee should care:** A bank needs to know who is responsible for each record, instruction, payment, and client update. If the bank’s records do not match the custodian’s or market infrastructure’s records, a client may see the wrong balance, receive money late, or face delays when selling an investment.
 
 ## Quick definition
-Custody is the legal and operational safekeeping of financial instruments on behalf of a client. It is not investment advice, not trading, and not financing. The custodian holds title to the securities in a segregated (or omnibus) account, maintains the ledger, executes corporate actions, and provides statements. The client retains economic rights: dividends, interest, collateral reuse, and bankruptcy set-off.
 
-## Key ideas / terms
-- **Legal title:** The custodian's name on the issuer's records; the client's beneficial ownership.
-- **Beneficial ownership:** The client's right to income and underlying asset claims, even while title sits with the custodian.
-- **Corporate actions:** Events (splits, dividends, M&A) that change the economic or physical form of an instrument; the custodian processes them at the issuer level.
-- **Segregated vs omnibus:** Segregated = each client's securities held in their own sub-account; omnibus = pooled for efficiency with internal risk controls.
-- **Rehypothecation:** The custodian lending securities to a third party for cash collateral, generating income for the client but creating counterparty and legal risk.
+When you buy shares, they are usually recorded electronically rather than kept as paper certificates. A **custodian** helps hold or record those investments for a client, often through other banks and market organisations. It may also process dividends, interest, tax information, and client instructions.
 
-## The mental model
-Custody sits at the intersection of three domains: (1) securities settlement infrastructure (DTCC/Euroclear/Clearstream), (2) bank treasury and funding (where securities are monetized), and (3) legal entity structure (where title is ring-fenced). A bank that treats custody as a sub-system of asset management will discover, too late, that a trade instruction touched both the custody ledger and the portfolio manager's mandate without a reconciliation layer. The enterprise architect must draw custody as a bounded, auditable node with strict inbound/outbound interfaces to trading, fund servicing, and regulatory reporting.
+The custodian does not normally choose investments for the client. The client (or an authorised investment manager) makes those decisions. Exactly whose name appears in which record, and what rights the client has if a firm fails, depends on the market, account arrangement, and local law. A custodian does not automatically own the investment just because it keeps the record.
 
-## One diagram (mandatory)
+## Key ideas in everyday terms
+
+- **Legal record / legal title:** The name or account entry recognised by the relevant company, bank, or market system. It may be the client, a nominee, or an intermediary, depending on the arrangement.
+- **Beneficial owner:** The person or fund entitled to the investment’s value and benefits under the applicable rules, even if an intermediary’s name appears in an upstream record.
+- **Segregated account:** An account that identifies a particular client’s holdings separately. The exact legal protection depends on local law and the account terms.
+- **Omnibus account:** A shared account used for holdings belonging to multiple clients. The intermediary keeps its own records to show each client’s share.
+- **Corporate action:** Something that changes an investment or creates a choice or payment, such as a dividend, share split, or takeover offer.
+- **Using or lending client assets:** Some arrangements allow securities to be lent or used as collateral, but this requires the relevant legal authority and permissions. It can add risk; it is not an automatic feature of custody.
+
+## A simple mental model
+
+Think of custody as a chain of linked records. Your bank records what it holds for you; the bank may in turn use another custodian; that firm may connect to a market depository. Each party must pass on instructions and payments and compare records so differences are found and fixed.
+
+Custody is different from:
+
+- **Investing:** deciding what to buy or sell.
+- **Trading:** arranging or carrying out a purchase or sale.
+- **Settlement:** exchanging the money and investment when a trade completes.
+
+Custody supports these activities by keeping records and servicing the holdings over time.
+
+## How the pieces fit
+
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Client[Client]:::critical --> Title[Legal Title - Custodian]:::critical
-    Title --> Records[Records & Service]:::core
-    Records --> Income[Income & Rights]:::context
-    Records --> CA[Corporate Actions]:::context
-```
+flowchart LR
+    Client[Client or fund] -->|owns or is entitled under applicable law| Records[Custody records]
+    Records -->|positions and statements| Client
+    Records -->|payment or event information| Service[Income and corporate action service]
+    Service -->|cash or choices| Client
+    Records <-->|compare and correct records| Market[Other custodian or market system]
 ```
 
-## When to use / when NOT to use
-- ✅ **Use when:** Writing requirements for client onboarding, onboarding new asset classes (e.g., crypto-ETPs), or evaluating a custodian switch.
-- ⚠️ **Avoid when:** Describing the bank's own investment decision; custody does not select instruments or allocate capital.
+## Banking example
 
-## Banking 💳 example
-A Swiss private bank holds Apple Inc. shares for a UHNWI client in a segregated omnibus account at SIX SIS. SIX SIS is the legal title holder; the bank is the beneficial owner via a segregation agreement. Annual dividends of ~$900/share flow to the client's bank account after SIX SIS deducts withholding tax. In 2019, SIX SIS and other depositories failed to process the Apple dividend for several clearing members due to a tax-withholding report mismatch; the bank had to absorb interest costs because its custody operational horse-race was separate from its SSI. This illustrates why custody is both record-keeping and a revenue-loss vector.
+A customer buys shares through a bank. The bank records the customer’s position and may hold the shares through another custodian and a market depository. When the company declares a dividend, the payment travels back through that chain. The bank checks the amount, applies any relevant tax handling, and credits the customer’s account. If the records disagree, staff or systems need to investigate before the customer’s statement and payment are correct.
 
-## Common confusions (don't mix these up)
-- **Custody** vs **asset management:** Custody holds and services; asset management decides what to buy/sell.
-- **Custody** vs **prime brokerage:** Prime brokerage is a bundle (custody + repo + financing + brokerage) sold to hedge funds; custody is one service inside that bundle.
+## Common mix-ups
 
-## Interview / recall prompt
-"Explain what custody is and why a bank separates legal title from beneficial ownership."
-- Custody is legal safekeeping with segregated records and serviced income; it does not manage assets.
-- Legal title sits with the custodian; beneficial ownership (income, voting, exposure) sits with the client.
-- Corporate actions are processed because the custodian is on the issuer register.
-- Prerequisite for any institution that holds securities for a third party.
-- Failure modes: loss of records, rehypothecation mismatch, tax withholding error.
+- **Custody vs. investment management:** A custodian records and services holdings; an investment manager decides what to buy and sell.
+- **Custody vs. settlement:** Settlement completes a trade; custody keeps and services the holding after the trade.
+- **Custody vs. prime brokerage:** Prime brokerage is a wider package of services, often for investment firms. Custody may be one part of it.
 
-## Status
-☐ Not started · See detail doc: `details/C1-01-what-is-custody.md`
+## Quick recall
 
----
-**One diagram required. Both brief + detail must exist before ✓.**
+**Question:** What does a custodian do, and why should the bank compare its records with other firms’ records?
+
+**Answer:** A custodian keeps records of investments and helps process payments and events linked to them. Comparing records helps catch missing or incorrect holdings, payments, and instructions. The custodian’s exact legal role and the client’s protection depend on the account structure and local law.
+
+**Status:** See the companion detail: `details/C1-01-what-is-custody.md`.

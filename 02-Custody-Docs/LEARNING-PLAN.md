@@ -9,75 +9,75 @@
 
 ## Week 1: Build the foundation
 
-### Day 1 — Sunday  
-- **Brief:** C1-01 What is custody? / safekeeping, record-keeping, servicing  
-- **Detail:** C1-01  
-- **Cheat sheet:** define safekeeping, record-keeping, servicing in your own words  
+### Day 1 — Sunday
+- **Brief:** C1-01 What is custody? / safekeeping, record-keeping, servicing
+- **Detail:** C1-01
+- **Cheat sheet:** define safekeeping, record-keeping, servicing in your own words
 - **Key terms:** beneficial owner, legal owner, physical settlement, book-entry settlement
 
-### Day 2 — Monday  
-- **Brief:** C1-02 Custody vs asset management vs wealth management vs investment banking — boundaries  
-- **Detail:** C1-02  
+### Day 2 — Monday
+- **Brief:** C1-02 Custody vs asset management vs wealth management vs investment banking — boundaries
+- **Detail:** C1-02
 - **Cheat sheet:** certification of title, custody fee vs AUM fee, give-up trade
 
-### Day 3 — Tuesday  
-- **Brief:** C1-03 Asset classes held / instruments under safekeeping  
-- **Detail:** C1-03  
+### Day 3 — Tuesday
+- **Brief:** C1-03 Asset classes held / instruments under safekeeping
+- **Detail:** C1-03
 - **Cheat sheet:** list 8 asset classes and which are safe in which form (book, physical, synthetic)
 
-### Day 4 — Wednesday  
-- **Brief:** C1-05 The custody value chain (end-to-end, from onboarding to reporting)  
-- **Detail:** C1-05  
+### Day 4 — Wednesday
+- **Brief:** C1-05 The custody value chain (end-to-end, from onboarding to reporting)
+- **Detail:** C1-05
 - **Cheat sheet:** draw the end-to-end chain on a napkin (idea → trade → settlement → reporting)
 
-### Day 5 — Thursday  
-- **Brief:** C2-02 Account structure: omnibus / segregated / nominee accounts  
-- **Detail:** C2-02  
+### Day 5 — Thursday
+- **Brief:** C2-02 Account structure: omnibus / segregated / nominee accounts
+- **Detail:** C2-02
 - **Cheat sheet:** explain segregated vs omnibus in 1 sentence to a colleague
 
-### Day 6 — Friday  
-- **Brief:** C2-05 Settlement: cash and securities (DVP / DvP, trade cut-offs, finality)  
-- **Detail:** C2-05  
+### Day 6 — Friday
+- **Brief:** C2-05 Settlement: cash and securities (DVP / DvP, trade cut-offs, finality)
+- **Detail:** C2-05
 - **Cheat sheet:** define DVP and DvP, name one T+ convention (T+2, T+3, T+1)
 
-### Day 7 — Saturday  
+### Day 7 — Saturday
 - **Review day:** retraces C1-01 through C2-05; code-named: Day 0
 
 ---
 
 ## Week 2: Deepen and defend
 
-### Day 8 — Sunday  
-- **Brief:** C3-01 Global regulation landscape (US SEC, EU CSDR / EMIR, UK, Asia)  
-- **Detail:** C3-01  
-- **Cheat sheet:** one regulation per jurisdiction | what it mandates on the custodian
+### Day 8 — Sunday
+- **Brief:** C3-01 Global regulation landscape (compare one specific custody activity across selected jurisdictions)
+- **Detail:** C3-01
+- **Cheat sheet:** Choose one jurisdiction and one custody activity; note the authoritative source and what it requires. Do not assume one rule applies across a whole region.
 
-### Day 9 — Monday  
-- **Brief:** C3-02 Client asset rules: segregation, ownership, rehypothecation limits  
-- **Detail:** C3-02  
-- **Cheat sheet:** define "client assets segregation", one rehypothecation limit by jurisdiction
+### Day 9 — Monday
+- **Brief:** C3-02 Client asset rules: segregation, ownership, rehypothecation limits
+- **Detail:** C3-02
+- **Cheat sheet:** explain segregation and asset reuse; cite the applicable rule for one named jurisdiction and client type.
 
-### Day 10 — Tuesday  
-- **Brief:** C4-03 Core data model: accounts, positions, corporate actions, collateral, loans  
-- **Detail:** C4-03  
+### Day 10 — Tuesday
+- **Brief:** C4-03 Core data model: accounts, positions, corporate actions, collateral, loans
+- **Detail:** C4-03
 - **Cheat sheet:** data taxonomy: account → position → transaction → event
 
-### Day 11 — Wednesday  
-- **Brief:** C5-01 Custody economics: cost-to-serve, break-even, margin  
-- **Detail:** C5-01  
+### Day 11 — Wednesday
+- **Brief:** C5-01 Custody economics: cost-to-serve, break-even, margin
+- **Detail:** C5-01
 - **Cheat sheet:** one number your bank reports for custody margin and what it means
 
-### Day 12 — Thursday  
-- **Brief:** C7-01 Risk categories: operational, market, credit/counterparty, legal/reg  
-- **Detail:** C7-01  
+### Day 12 — Thursday
+- **Brief:** C7-01 Risk categories: operational, market, credit/counterparty, legal/reg
+- **Detail:** C7-01
 - **Cheat sheet:** one example of each risk type in custody operations
 
-### Day 13 — Friday  
-- **Brief:** C8-01 Reference architecture: custodian + bank + CSD + CCP + client  
-- **Detail:** C8-01  
+### Day 13 — Friday
+- **Brief:** C8-01 Reference architecture: custodian + bank + CSD + CCP + client
+- **Detail:** C8-01
 - **Cheat sheet:** list the 5 layers and one participant per layer (+ one message flow)
 
-### Day 14 — Saturday  
+### Day 14 — Saturday
 - **Review day:** cohort-wide mock interview. Pick 3 topics from the week, explain each in 2 minutes without notes.
 
 ---
@@ -104,11 +104,14 @@ By Day 14 you should be able to:
 8. Draw the reference architecture (custodian → CSD/CCP → client) and say what each layer does.
 
 ## Sources & reference bookmark
-- [Handbook 2: Custody Operations (SEC-affiliated exam prep)](https://example.com)  
-- [ESMA Guidelines on the concept and operation of central securities depositories](https://example.com)  
-- [Business Continuity Handbook — DORA implementation](https://example.com)  
-- [Securities Settlement Systems: A Global Overview (BIS)](https://example.com)  
-- [ArchiMate 3.1 by The Open Group](https://www.opengroup.org)
+
+Use these as starting points and check that the rules apply to the jurisdiction, client, and service you are studying:
+
+- [UCITS Directive, Article 22 — EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009L0065-20260416)
+- [MiFID II delegated rules, Article 49 on safeguarding client assets — EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02017R0565-20220802)
+- [Digital Operational Resilience Act (DORA), Regulation (EU) 2022/2554 — EUR-Lex](https://eur-lex.europa.eu/eli/reg/2022/2554/oj?uri=CELEX%3A32022R2554)
+- [Principles for Financial Market Infrastructures — CPMI-IOSCO / BIS](https://www.bis.org/committees/cpmi/pfmi/overview)
+- [The ArchiMate Enterprise Architecture Modeling Language — The Open Group](https://help.opengroup.org/hc/en-us/articles/32127602186002-ArchiMate-3-Foundation-Certification-Overview)
 
 ---
-*Plan version 1.0 — generated for 2-week self-study. Re-run after each module.*
+*Plan version 1.1 — 2026-11-30. Recheck the topic IDs against `TASKS.md` after catalog changes.*

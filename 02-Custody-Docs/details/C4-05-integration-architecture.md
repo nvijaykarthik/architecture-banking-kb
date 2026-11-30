@@ -1,209 +1,128 @@
-# [C4-05] Integration Architecture — DETAIL
+# C4-05 Integration architecture — DETAIL
 
-> **Category:** Cx — Custody Ops · **Difficulty:** ◑/◑/○ · **Banking-relevant:** 💳
-
+> **Category:** C4 — Technology & Data
 > **Companion brief:** `briefs/C4-05-integration-architecture.md`
+> **Audience:** Readers who need to understand how custody systems connect.
 
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+## 1. What it means
 
----
+Integration architecture describes how separate systems exchange information and coordinate work. It includes the connections, message formats, translations, routing, security, monitoring, and failure handling needed for those exchanges.
 
-## 1. Precise definition
+It does not mean every system must use one platform or one “universal” format. A connection can be simple or complex, synchronous or asynchronous, depending on the work and the systems involved.
 
-Integration architecture is the design and governance of interfaces, data contracts, routing policies, and failure semantics that enable autonomous custody components to exchange securities, cash, corporate actions, and reference data in a controlled, auditable, and scalable manner. It is distinct from application architecture (which designs the internal logic of a single custody engine) and from network architecture (which designs transport-level connectivity).
+## 2. Why it matters in custody
 
-Standards anchor the discipline: ISO 20022 (fast messages like CMIX), SWIFT (MT and MX series), and FIX API for market-facing feeds. In the EU, CSDR mandates that CCPs and CSDs expose standardised interfaces; in the US, DTCC-derived message standards (D-3/D-4/D-5 TS) play an analogous role.
+Custody activity crosses organizational and technical boundaries. For example, a settlement instruction may start in a client system, pass through a custodian’s processing service, and then be sent to a market infrastructure or another service provider. Each participant needs to understand the message and know whether it was accepted, rejected, or is still being processed.
 
-## 2. Why it exists (the problem it solves)
+Weak connections can cause:
 
-Custody operations historically grew around six-to-twelve primary-dealer relationships, each with its own file format, file transfer schedule, and reconciliation rhythm. As a bank added fund administrators, regional CSDs, and sub-custodians, the mesh of interfaces grew factorially: n integrators require n×(n−1) translation rules, leading to unmanageable maintenance, duplicate data, and silent mapping failures.
+- missing, duplicated, or delayed messages;
+- different interpretations of the same field;
+- uncertainty about whether an instruction completed;
+- manual re-entry and avoidable errors; or
+- difficulty reconstructing what happened during an incident.
 
-Without integration architecture, a single corporate-action cancellation that needs to propagate from the issuer’s announcement through the issuer’s agent, the CSD, prime broker, and end custodian typically takes 48–72 hours and still arrives with missing or conflicting identifiers. The failure mode is *logical inconsistency* (same instrument, different identifiers across nodes) rather than outright system outage.
+## 3. Core building blocks
 
-## 3. Core concepts & vocabulary
+| Building block | Plain-language meaning |
+|---|---|
+| Interface | The agreed way to exchange information: an API, message, file, or another method. |
+| Data contract | The definition of fields, meanings, permitted values, and version changes. |
+| Adapter | A component that connects a system using one format or protocol to another. |
+| Validation | Checks that the sender, message, and required information meet agreed rules. |
+| Routing | Directing information to the correct service or destination. |
+| Acknowledgement | A response that confirms receipt or reports a processing status. |
+| Monitoring | Information that helps teams see delays, failures, and unusual volumes. |
+| Trace identifier | A reference used to follow a message across connected systems. |
 
-| Term | Precise meaning |
-|------|-----------------|
-| **Canonical model** | A single normalised data representation (e.g. ISO 20022 CAMT/CMIX or a bank-internal golden record) that all adapters map to and from. |
-| **Sender adapter** | A component that ingests external payloads and maps them into the canonical model, applying validation and enrichment. |
-| **Receiver adapter** | A component that exposes the canonical model downstream, optionally translating back to legacy formats for consumers that lack ISO 20022 support. |
-| **SLA budget** | The end-to-end latency and availability contract (e.g. P99 < 30s for fast settlement instructions) enforced at the integration layer. |
-| **Saga / orchestrator** | A durable transaction manager that coordinates multi-step operations across bounded contexts, with compensating logic for partial failures. |
-| **Data contract** | An explicit agreement (often code-generated from a schema registry) between a producer and consumer about field types, nullability, and version compatibility. |
-
-## 4. How it works (architecture / mechanism)
-
-A typical custody integration architecture layers four concerns:
-
-1. **Connectivity** — encrypted TLS, VPN, or API-gateway routes between counterparties.
-2. **Translation** — sender adapters normalise inbound payloads; receiver adapters project canonical events to legacy consumers.
-3. **Routing & mediation** — an event mesh (Kafka, RabbitMQ, or enterprise service bus) routes messages based on business-key or message-type filters, halving duplicate deliveries and enabling replay for debugging.
-4. **Governance & observability** — a central registry tracks endpoints, schemas, and SLA dashboards; an SLO alert fires when P99 latency exceeds the budget.
-
-### 4.1 Diagrams
-
-**Diagram A — Core structure** (highlight load-bearing parts = amber, supporting = grey):
-
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Start(External Counterparty)::context --> E(Sender Adapter)::critical
-    E --> C(Canonical Model)::core
-    C --> R(Receiver Adapter)::critical
-    R --> Downstream(Downstream Systems)::context
-    C --> B[Event Log]::context
-    D[API Gateway]::context --> E
-    D --> R
-    S[Schema Registry]::context --> E
-    S --> R
-    A[Security/SLA]::context --> D
-    B --> A
-```
-
-**Diagram B — lifecycle of a settlement instruction** (highlight decision points = green, data = grey):
+## 4. A typical message journey
 
 ```mermaid
 flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Client(Client System)::context -->|Request| Gateway(API Gateway)::context
-    Gateway -->|Authz| Gateway
-    Gateway -->|Decode| SA(Sender Adapter)::ok
-    SA -->|Validate| SA
-    SA -->|Enrich| CM(Canonical Model)::core
-    CM -->|Route| ESB(Event Bus)::ok
-    ESB -->|Filter| ESB
-    ESB -->|Persist| DB[(Settlement DB)]::money
-    ESB -->|Notify| RP[Risk Engine]:::risk
-    RP -->|Approve| RP
-    RP -->|Deny| Reject(Reject):::risk
-    Reject --> Client
-    RP -->|Queue| Queue(Priority Queue):::context
-    Queue -->|Dispatch| RT(Settlement Relay)::ok
-    RT --> CSDs(CSD / DVP):::context
-    CSDs -->|ACK| RT
-    RT -->|Persist| DB
-    RT -->|Notify| Client
+    A[Client or external system] --> B[Secure interface]
+    B --> C[Authenticate and validate]
+    C --> D[Translate if needed]
+    D --> E[Route to custody service]
+    E --> F[Process and record outcome]
+    F --> G[Return status]
+    C --> H[Hold invalid message for review]
+    E --> I[Monitor delay or failure]
 ```
 
-## 5. Variants, options & trade-offs
+For each important connection, teams should define how messages are identified, what a successful response means, whether a retry is safe, how duplicate messages are handled, and who investigates unresolved exceptions.
 
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| **Hub-and-spoke (ESB)** | 5–20 counterparties, stable message volume, strong central governance. | >50 partners, high churn, or need for partner-driven routing evolution. | Tighter governance, higher central cost, slower partner onboarding. |
-| **Pub/sub mesh (event-driven)** | 20+ partners, variable load, need for replay and independent scaling. | Regulator mandates end-to-end just-once delivery semantics; multicast suppression is hard. | Higher latency for synchronous requests; more complex exactly-once guarantees. |
-| **Bilateral adapters** | Small number of critical back-office/back-office integrations where custom logic is unavoidable (e.g. fix protocol manipulation). | Growth beyond 3–4 systems; points of maintenance explode. | Lowest latency for that pair, highest maintenance burden globally. |
-| **Virtual-integration (contract-first / Glean / SalesForce-style)** | Cloud-native, API-competitive partner ecosystems needing self-service developer portals. | Heavyweight on-prem mainframes with no HTTP/S pipeline. | Faster time-to-market, weaker real-time control, vendor lock-in risk. |
+## 5. Common connection patterns
 
-## 6. Relationships to sibling topics
-- **Data contracts & API governance:** Integration architecture *enforces* data contracts; without them, canonical models drift.
-- **Enterprise Service Bus / message-oriented middleware:** The integration layer *may* be an ESB, but ESB is a product category, not a discipline; you can have integration architecture without an ESB (e.g. using Kafka Streams).
-- **Enterprise reference data:** Integration architecture consumes and distributes reference data; keep it in sync via a canonical IRF rather than ad-hoc files.
+- **Request and response:** One system asks for an action or information and waits for a reply. Useful when the sender needs an immediate answer; it can leave the caller waiting if the other service is slow.
+- **Queued message:** A message is placed in a queue and handled later. This can absorb temporary delays, but the sender needs a way to see the later outcome.
+- **Event notification:** A system announces that something happened, such as an instruction changing status. Consumers can act independently, but event ordering, duplicate delivery, and recovery need thought.
+- **File exchange:** Systems exchange files on an agreed schedule. This remains useful in some operations, but creates timing and reconciliation needs.
+- **Direct system link:** Two systems connect without a shared intermediary. It can be suitable for a small number of stable relationships, but each additional connection adds work to maintain.
 
-## 7. Banking / financial-services context 💳
+These patterns are options, not maturity levels. The choice depends on volumes, deadlines, reliability needs, partner capabilities, and the consequences of delay or duplication.
 
-The 2018 settlement-failure at a major European CSD (DTC/ Euroclear-adjacent) traced back to a missing integration-level mapping between an FX benchmark and the domestic clearing bank: instruments resolved to different global identifiers, causing a DVP mismatches that delayed €1.2bn in daily volume by 6 hours.
+## 6. Shared formats and translation
 
-In Basel-III / DORA regimes, the *service-component model* treats integration layers as critical information systems: incidents here must be logged under DORA incident-reporting (4-hour assessment, 72-hour reporting). MiFID II’s RTS on systems and controls (Article 16) requires end-to-end MT reconciliation, which is impossible without an explicit integration contract.
+A shared data model can reduce repeated translation when several systems exchange similar information. However, adopting a format does not by itself make systems agree: each field still needs a clear business meaning, optional fields need defined behavior, and versions need a change process.
 
-Regulation forces you to design *auditability* as a first-class citizen: every routing decision, every schema deprecation, every failed transformation must be traceable.
+Industry standards such as ISO 20022 define message formats for particular financial business processes. They should be used where relevant to the exchange and counterparties. They are not a single universal format for every custody system or data type. A bank may also use internal models, provided ownership and mappings are clear.
 
-## 8. Reference architecture / worked example
-A bank runs three deposit systems (NeoBank, PrimePrime, SafeHold) and must settle T+2 cash against a corporate-action entitlement processed in a central ledger.
+## 7. Reliability, security, and traceability
 
-Decision: adopt a hub-and-spoke integration layer with an event bus for the entitlement notification, but keep a direct bilateral adapter for the SafeHold mainframe because it only speaks IBM MQ.
+For a custody interface, design decisions commonly include:
 
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-    subgraph External
-        CA[Corporate Action Agent]::service
-    end
-    subgraph Core
-        EventBus[Event Bus]:::context
-        Canonical[Canonical IRF]:::data
-    end
-    subgraph Bounded
-        Neo[NeoBank Deposit]:::service
-        Prime[PrimePrime Deposit]:::service
-        Safe[SafeHold Deposit]:::service
-    end
-    CA -->|Event| EventBus
-    EventBus -->|Publish| Canonical
-    Canonical -->|Diff| Neo
-    Canonical -->|Diff| Prime
-    Canonical -->|Direct MQ| Safe
-    Neo -->|Settle| Gate[Settlement Gateway]::boundary
-    Prime -->|Settle| Gate
-    Safe -->|Settle| Gate
-    style Safe fill:#fecaca,stroke:#991b1b
-    style Neo fill:#a7f3d0,stroke:#065f46
-    style Prime fill:#a7f3d0,stroke:#065f46
-```
+- authenticating the sending party and checking what it may do;
+- protecting information while it moves and while it is stored;
+- validating message content before processing;
+- preventing or identifying duplicate submissions;
+- recording receipt, processing, rejection, and retry outcomes;
+- setting time limits and escalation routes for delayed messages; and
+- ensuring support teams can trace a message without exposing unnecessary client data.
 
-## 9. Maturity & adoption signals
-- **Adopt when:** >5 custodians or data vendors; reconciliation failures >2 per month; SOX / DORA audit flags on data lineage.
-- **Anti-signals:** All integrations are <3, mainframes dominate, and the CRO shows zero appetite for operational-risk budget.
-- **Common failure modes:** (1) "Suchmess" — unmanaged growth of bilateral adapters; (2) Schema drift — downstream consumers evolve roles without notifying producers; (3) Hidden latency — a synchronous call through a gateway blocks a T+2 cash sweep, but the timeout threshold is unconfigured.
+“Exactly once” delivery is not a safe assumption across arbitrary systems. A practical design often combines unique message identifiers, duplicate detection, acknowledgements, and reconciliation so that repeated delivery does not silently create repeated business effects.
 
-## 10. Common confusions — the "don't mix" list
+## 8. Worked example: settlement instruction
 
-| Often confused | Real distinction |
-|----------------|------------------|
-| Integration architecture vs Enterprise Service Bus | Architecture is the discipline; an ESB is one possible runtime product. |
-| Canonical model vs Data lake | A canonical model is a strict, governance-locked schema; a data lake is a raw, schema-on-read repository. |
-| Mapping vs Transformation | Mapping is identity preservation (A → B with same semantics); transformation changes semantics (e.g. gross to net). |
+A client submits an instruction through an agreed interface. The bank checks the sender’s authority and validates required fields. It records a unique reference and sends the instruction to the custody processing service. The client receives a receipt acknowledgement, then a later status when processing completes. If the message is invalid, the bank returns a clear rejection reason where appropriate. If delivery to the next system fails, the instruction is placed into a monitored exception process for retry or investigation.
 
-## 11. Tools & standards to know
-- **Frameworks:** TOGAF Phase D (Implementation), TOGAF Component-Based Development, Zachman (column 4 — Data), DAMA-DMBOK.
-- **Standards:** ISO 20022 (ISO 20022-1, -2, -4, -6), SWIFT MT/MX, FIX API v5.0, FIXe, EDIFACT.
-- **Regulatory:** MiFID II RTS 16, CSDR, DORA (DORA-AR, DORA-R1), Basel III (market-risk, operational-risk), FATCA/CRS, FATF.
-- **Tooling:** Kafka + Schema Registry, Apache Camel/Mule ESB, API-gateway (Kong/Apigee/AWS), ArchiMate, Sparx Enterprise Architect, Grafana SLO dashboards, OpenAPI/AsyncAPI.
-- **Mandatory reading:** "Domain-Driven Design" (Evans), "Building Microservices" (Newman), ISO 20022 Reference Manual.
+This example describes a general pattern. Actual status codes, message formats, cut-off times, and responsibilities are set by the relevant service, market, contract, and operating procedure.
 
-## 12. ADR template (ready to fill in)
+## 9. Common failure patterns
 
-```markdown
-# ADR-01: Adopt hub-and-spoke integration layer for custody operations
+- **Unclear ownership:** No team is responsible for the connection or its exceptions.
+- **Meaning drift:** A field changes meaning, but connected systems keep using the old interpretation.
+- **Silent failure:** A message is rejected or lost without an alert or usable response.
+- **Unsafe retry:** A repeated message triggers the same action twice.
+- **One-off translation sprawl:** Similar mappings are implemented differently in multiple places.
+- **Brittle shared dependency:** Many services rely on one integration component with no recovery plan.
+- **Poor change notice:** One party changes an interface without enough time or support for consumers to adapt.
 
-## Status
-Proposed
+## 10. Practical design questions
 
-## Context
-We have 5 primary custodians, 3 data vendors, and 2 sub-custodians with 12 active bilateral adapters. Reconciliation latency is 8 hours; mapping drift caused 3 failed settlements in Q2. DORA requires formal incident classification.
+For each connection, document:
 
-## Decision
-Implement a central canonical model (ISO 20022 CMIX) with sender/receiver adapters and an event-bus pipeline for all new feeds, retire 8 adapters in 12 months.
+1. Which business process does it support, and who owns that process?
+2. Which party sends each message and which party is responsible for acting on it?
+3. What do the fields and status responses mean?
+4. How are access, confidentiality, and integrity protected?
+5. What happens when a message is late, invalid, duplicated, or rejected?
+6. How are service changes communicated and introduced?
+7. How can teams reconcile the sender’s records with the receiver’s records?
 
-## Consequences
-- Positive: 70% reduction in adapter count; auditable data lineage; partner onboarding < 2 weeks.
-- Negative: 8-week infrastructure build, 2 FTEs, temporary latency during dual-run.
-- Riskiest aspect: SafeHold mainframe has no HTTP interface; maintain one bilateral MQ adapter for 18 months.
+## 11. Relationship to nearby topics
 
-## Alternatives considered
-1. Keep bilaterally and add more adapters — rejected, unmaintainable at 6+ partners.
-2. Full pub/sub mesh — rejected, SafeHold cannot participate, too early for decentralised ownership.
-```
+- **APIs and ecosystem:** APIs are one kind of interface; integration architecture also includes files, queues, events, and operational processes.
+- **Reference data management:** Connected systems need consistent identifiers and agreed ways to resolve differences.
+- **Data architecture:** Integration moves information; data architecture also covers how information is defined, stored, governed, and used.
+- **Resilience and incident response:** Important connections need monitoring, fallback arrangements, and clear incident ownership.
 
-## 13. Practice — apply it
-1. **Recall:** define integration architecture in 2 min without notes.
-2. **Model:** produce an ArchiMate diagram from scratch for a bank with 4 custodians, 2 data vendors, and a central clearing bank.
-3. **ADR:** write a decision doc applying it to the banking example in §7.
-4. **Defend:** roleplay explaining it to a non-technical CRO / CIO.
+## 12. Practice
+
+Draw the journey of one message from a client into a custody process. Mark who sends it, each validation and handoff, the acknowledgement, the processing result, and the route for a failed message. Ask a colleague where a duplicate or delayed message would be detected.
 
 ## Summary
 
-Integration architecture is the glue, guardrail, and growth engine for custody operations. By enforcing a canonical model, a governed topology, and strong SLA contracts, a bank replaces a fragile swarm of bilateral adapters with a manageable, auditable, and scalable mesh—directing operational-risk spend from firefighting to engineering.
+Integration architecture makes system-to-system work understandable and supportable. A good design explains the message, ownership, security, status, and failure path for each connection. Shared formats and central platforms can help, but they do not remove the need for clear business meaning, monitoring, reconciliation, and change management.
 
 ---
-**Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2026-09-16*
-
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ☐ Reviewed

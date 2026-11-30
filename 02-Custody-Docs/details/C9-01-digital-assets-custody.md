@@ -1,138 +1,160 @@
-# C9-01 Digital Assets Custody — DETAIL
+# [C9] Digital-asset custody — DETAIL
 
-> **Category:** C9/C10 — Asset Custody · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳
+> **Category:** C9 Emerging & Systemic · **Difficulty:** ○ · **Banking-relevant:** yes / 💳
 > **Companion brief:** `briefs/C9-01-digital-assets-custody.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An architect evaluating custody controls, records, and provider responsibilities for blockchain-based assets.
 
----
+## 1. Definition
 
-## 1. Precise definition
-Digital asset custody is the secure holding, administration, and transfer of tokenized or native crypto assets on behalf of clients, combining cold-storage key management with real-time accounting and regulatory reporting. It differs from traditional asset custody in three dimensions:
-- Counterparty risk is replaced by cryptographic risk (private-key loss or steal).
-- Sovereignty is shared with the blockchain protocol; the custodian cannot unilaterally reverse a signed transaction.
-- Regulatory treatment varies by jurisdiction; in the EU MiCA regulation, crypto-asset custody is classified under "crypto-asset service provider" (CASP) rules, while in the US, guidance is fragmented across SEC, FinCEN, and state money-transmitter laws.
+Digital-asset custody is a service that safeguards or controls digital assets, or the means of access to them, on behalf of a client, while maintaining records and providing agreed administration. For many blockchain assets, a private key or signing process authorises transactions. Custody therefore combines cryptographic controls with client agreements, legal rights, internal records, operations, and network monitoring. The exact service and legal classification depend on the asset, activity, provider, and jurisdiction.
 
-## 2. Why it exists (the problem it solves)
-The 2014 Mt Gox collapse demonstrated that hot-wallet-only custody led to irrecoverable loss. Banks entering digital assets needed a custody model that preserved client segregation, enabled real-time reconciliation, and satisfied regulators who treat client crypto assets as "assets of the client" rather than the bank’s own property. Without digital custody infrastructure, banks either outsource to unregulated exchanges (retaining legal risk) or ban crypto exposure entirely (losing a growing client segment and fee income).
+## 2. Why it matters
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| Cold storage | Private keys stored offline, ideally in hardware security modules (HSMs) or encrypted hardware wallets; never exposed to network traffic. |
-| Hot wallet | Private keys resident in an online service for trading or settlement; must be bounded by multi-sig and withdrawal limits. |
-| MPC (Multi-Party Computation) | Cryptographic technique where a key is never fully assembled in one place; shares held by separate custodians can reconstruct a signature only when quorum is met. |
-| Proof of reserves | A cryptographic audit (e.g., Merkle tree or snapshot) showing custodian on-chain holdings ≥ total client entitlements. |
-| Gas | Network transaction cost, typically paid in the chain’s native token; custody fees may include a gas advance. |
+Transactions may be irreversible after confirmation, and key loss or compromise can make assets inaccessible or allow unauthorised transfer. The bank also has to reconcile blockchain activity with its own client register. A blockchain address does not necessarily identify the client or explain the legal rights represented by a token. The operating model must connect technical control with legal and accounting records.
 
-## 4. How it works (architecture / mechanism)
+## 3. Core vocabulary
 
-### 4.1 Diagrams
+| Term | Meaning |
+|---|---|
+| Private key | Secret cryptographic material used to authorise transactions. |
+| Wallet | Software or hardware that manages keys or signing requests and tracks addresses and transactions. |
+| Hot wallet | A wallet whose signing workflow is connected to online systems for more frequent activity. |
+| Cold storage | An approach that keeps signing capability offline or separated from ordinary online operations. |
+| HSM | Hardware security module; a protected device for cryptographic operations and key management. |
+| MPC | Multi-party computation; a set of cryptographic techniques that can distribute signing control without necessarily assembling the complete key in one place. |
+| Multisignature | A protocol condition requiring signatures from multiple keys for a transaction. |
+| Seed phrase | A human-readable representation from which some wallet keys can be derived; it requires strong protection. |
+| On-chain record | Transaction or balance information written to a distributed ledger. |
+| Client register | The custodian’s record of each client’s rights, holdings, and movements. |
+| Proof of reserves | Evidence about assets held at a point in time; alone it does not establish complete liabilities, encumbrances, or solvency. |
 
-**Diagram A — Core structure**
+## 4. How the service works
+
+1. **Define the service and legal entity:** Identify which assets and networks are supported, what is held, who controls signing, and which client rights are recorded.
+2. **Onboard the client and asset:** Verify the client, account, mandate, supported address and network, and any relevant restrictions.
+3. **Create and protect signing authority:** Generate keys or key shares through a controlled process, separate duties, protect recovery material, and test backup procedures.
+4. **Receive assets:** Validate the network and address, monitor confirmations, and credit the client register only under documented rules.
+5. **Approve an instruction:** Authenticate the client, check permissions and limits, screen according to policy, and obtain required approvals.
+6. **Sign and broadcast:** Use controlled signing infrastructure, retain approval evidence, and submit the transaction to the intended network.
+7. **Monitor and reconcile:** Track transaction status, fees, confirmations, reorganisations where relevant, and any difference between on-chain balances and client entitlements.
+8. **Recover or exit:** Maintain a tested process for key compromise, provider failure, network disruption, client transfer, and service closure.
+
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Client[Client]:::context --> OnChain[On-chain Wallet]:::critical
-    OnChain --> Custodian[Custodian HSM]:::core
-    Custodian --> Bank[Bank Internal Ledger]:::context
-    Bank --> Audit[Proof-of-Reserves Audit]:::critical
-```
-**Diagram B — MPC key custody workflow**
-```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Splitting[Key Splitting]:::context --> HSM1(Hsm 1 Shard):::critical
-    Splitting --> HSM2(Hsm 2 Shard):::critical
-    Splitting --> HSM3(Hsm 3 Shard):::critical
-    HSM1 --> Quorum[Quorum Action]:::core
-    HSM2 --> Quorum
-    HSM3 --> Quorum
-    Quorum --> TX[Signed Tx]:::critical
-    class Splitting critical
+flowchart LR
+    Instruction[Client instruction] --> Validate[Validate identity, authority, asset, and address]
+    Validate --> Approve[Apply limits and required approvals]
+    Approve --> Sign[Protected signing process]
+    Sign --> Broadcast[Broadcast to selected network]
+    Broadcast --> Confirm[Monitor confirmation and fees]
+    Confirm --> Reconcile[Update and reconcile client register]
+    Reconcile --> Report[Report status to client]
+    Recovery[Recovery and incident controls] --> Sign
+    Recovery --> Reconcile
 ```
 
-## 5. Variants, options & trade-offs
+### Control areas
 
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| Single-signature cold custody | Cost-sensitive, low-value assets, single jurisdiction | Regulators require segregation; client loss risk | Cost vs risk |
-| MPC custody | Multi-jurisdiction, high-net-worth clients, exchange settlement | Higher integration cost; vendor lock-in | Security vs cost |
-| Dispersed custody (threshold-N-of-M) | Institutional clients, tokenized securities | Latency: recovery depends on quorum assembly | Latency vs security |
-| Institutional broker-dealer custody | Broker-dealer bank own client assets pre-trade | Less direct on-chain control; regulatory reporting burden | Control vs convenience |
+- Key generation, access, signing policy, recovery, rotation, and destruction.
+- Separation of duties and approval thresholds.
+- Address allow-lists and client confirmation for new destinations where appropriate.
+- Network, token-contract, and chain-fork monitoring.
+- Transaction limits, fee controls, screening, and incident escalation.
+- Independent reconciliation between on-chain records and client-level entitlements.
+- Provider due diligence, business continuity, exit, and return of assets or means of access.
+
+## 5. Architecture choices and trade-offs
+
+| Choice | Benefit | Concern |
+|---|---|---|
+| Online hot wallet | Faster operational access | Greater exposure to online compromise; needs strict limits and monitoring |
+| Offline or cold signing | Reduces online exposure | Slower processing and more complex recovery and operations |
+| Multisignature | Makes multiple keys necessary under the network protocol | Network and wallet support varies; key loss and recovery still need management |
+| MPC | Can distribute signing authority and support flexible approval policies | Implementation, vendor dependency, and recovery design require careful review |
+| In-house custody | More direct control over design and operations | Requires specialist skills, infrastructure, governance, and regulatory permissions where applicable |
+| Third-party provider | May offer mature infrastructure and specialist operations | Adds outsourcing, concentration, legal, and exit dependencies |
+
+No control pattern is universally safest. Evaluate threat model, supported network, transaction volume, recovery needs, client mandate, provider design, and legal arrangement.
 
 ## 6. Relationships to sibling topics
-- **C9-02 T0 Same-Day Settlement:** Digital custody is a prerequisite for any same-day settlement product; without custody, there is no asset to settle.
-- **C9-03 AI/ML Custody:** AI models may be tokenized (compute-NFTs, model-weights) and thus fall under digital asset custody when the output is economically valuable.
-- **C5-04 Asset Tokenization:** Custody of the off-chain asset (e.g., a Treasury note) must map to the on-chain token; custody bridges both worlds.
 
-## 7. Banking / financial-services context 💳
-Banks like UBS and BNY Mellon have issued "digital-asset custody" services for private clients. In Europe, MiCA CASP requirements mandate that client assets are segregated from the custodian’s own assets and subject to a proof-of-reserves published quarterly. In the US, the OCC has issued interpretive letters allowing national banks to custody crypto, but state money-transmitter licenses are still required for disbursement.
+- **Account structure and client-asset rules:** Determine how client rights and assets are recorded and protected.
+- **Digital-asset settlement:** Uses custody controls but is a separate process for exchanging assets and payment.
+- **Reconciliation:** Compares blockchain activity with internal client records and expected movements.
+- **Cyber and fraud risk:** Covers threats to credentials, approvals, key material, providers, and client channels.
+- **Tokenised securities:** May involve both on-chain records and rights maintained by an issuer, registrar, or other legal system.
 
-Real-world consequence of a failure: In 2022, the Indian exchange WazirX reported an un-audited wallet; users could not prove their balances were held, leading to a regulatory freeze and a 150-million-dollar write-down in client entitlement assets.
+## 7. Banking and regulatory context
 
-## 8. Reference architecture / worked example
-A mid-size European universal bank wants to offer tokenized US Treasury deposits. The architecture:
-- A dedicated LLC sub-custodian holds the private keys in three physically separated MPC nodes (Germany, Ireland, Singapore).
-- The bank’s internal ledger maps each wallet address to a client account.
-- At month-end, a third-party auditor takes a Merkle root snapshot of the custodian wallets and reconciles it to the bank ledger.
-- API calls from the bank’s trading system are signed by the MPC quorum after AML screening.
+Regulatory treatment depends on jurisdiction, asset, provider, and exact service. In the EU, the Markets in Crypto-assets Regulation (MiCA), Article 75, sets requirements for crypto-asset service providers offering custody and administration, including client agreements, position records, custody policy, client statements, return arrangements, and segregation in specified circumstances. Read the rule and applicable national measures before designing a service; this summary is not a substitute for legal analysis.
 
-## 9. Maturity & adoption signals
-- **Adopt when:** Client demand exceeds 5% of retail deposits in a target segment, and a qualified crypto custody partner (e.g., Anchorage, Fireblocks, Copper) is integrated.
-- **Anti-signals:** No legal opinion covering key ownership; no capacity to reconcile on-chain state to off-chain ledgers in T+0.
-- **Common failure modes:** 1) Private-key escrow in a cloud IAM service (no HSM); 2) Social engineering of a single signatory; 3) Incompatible gas policy—network pauses when the custodian wallet lacks ETH for gas.
+Source: [Regulation (EU) 2023/1114, Article 75 — EUR-Lex](https://eur-lex.europa.eu/eli/reg/2023/1114/2024-01-09).
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|------------------|
-| Key custody vs asset custody | Key custody is technical control of a private key; asset custody is the legal entitlement to a on-chain balance. A bank can hold the key without legally owning the asset if a partnership agreement says so. |
-| Custody vs exchange wallet | Exchange wallets are often pooled and mixed; custody requires segregated entitlement and provable reserves. |
-| ETL vs E2E reconciliation | ETL (Extract-Transform-Load) means off-chain ledger reconciliation; E2E (End-to-End) must prove that the custodian's on-chain output equals the bank's input. |
+The bank should separately assess financial-crime, sanctions, privacy, operational-resilience, client-asset, outsourcing, and prudential requirements that apply to its role. Do not claim that a proof-of-reserves exercise, HSM, or third-party audit alone establishes legal ownership or insolvency protection.
 
-## 11. Tools & standards to know
-- **Frameworks/IR-2 / NINE:** FIDO2 for key signing, ISO 22301 for business continuity of custody operations.
-- **Common tooling:** Fireblocks, Copper, Anchorage for key management; Blackmagic for on-chain analysis; Grafana for proof-of-reserves dashboards; AWS Nitro Enclaves for key isolation.
-- **Mandatory reading:** "Digital Asset Custody: A Regulator's View" (BIS, 2023); EU MiCA text (Regulation (EU) 2023/1114).
+## 8. Worked example
 
-## 12. ADR template (ready to fill in)
+**Scenario:** A bank considers offering custody for a supported crypto-asset to institutional clients.
+
+**Design questions:** Which legal entity provides the service? Does the bank hold the asset, control keys, or arrange a third party? How are client positions recorded? What happens if the network halts or reorganises? How are key recovery and service exit tested? How are liabilities reconciled to on-chain assets?
+
+**Example decision:** Use a segregated client register linked to wallet and transaction records, a threshold signing policy with separated operators, daily reconciliation, independent monitoring, and tested recovery. Document the provider, legal, and operational assumptions. Do not make a client-asset protection claim until legal review confirms it.
+
+**Decision record:**
+
 ```markdown
-# ADR-01: Adopt MPC custody for tokenized deposits
+# ADR-DAC-01: Digital-asset custody control model
 ## Status
-Accepted
-
+Proposed
 ## Context
-Client demand for tokenized deposits is growing; hot-wallet-only custody lacks segregation and auditability.
-
+The bank needs to determine whether it can support a defined asset and network safely and lawfully.
 ## Decision
-Adopt three-party MPC custody with threshold-of-three, deployed across three EU data centers.
-
+Proceed only after legal classification, client-rights analysis, key-control design, reconciliation, incident response, and provider exit have been approved.
 ## Consequences
-- Positive: No single point of key compromise; regulator-friendly segregation.
-- Negative: Integration cost ~$2M; latency 2-4 seconds for quorum signing.
-- Negative: Vendor lock-in to Fireblocks for key operations.
-
+- The service has explicit scope and control ownership.
+- Network or token changes require review before support is enabled.
+- Client claims about segregation and recovery must match legal evidence.
 ## Alternatives considered
-1. Single-signature cold wallet — rejected due to key-loss risk.
-2. Indirect custody via exchange — rejected due to BATs regulatory risk.
+1. Use a specialist provider, subject to due diligence and oversight.
+2. Do not offer the service until capability and permissions are established.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** define in 2 min without notes.
-2. **Model:** produce an ArchiMate diagram showing the custodian, bank, regulator, and client.
-3. **ADR:** write a decision doc applying MPC custody to the EU tokenized-deposit example in §7.
-4. **Defend:** roleplay explaining it to a CRO / CIO — focus on "what can go wrong" and "how we measure it."
+## 9. Adoption signals
+
+- **Ready:** Legal entity and service scope are clear; key governance, client register, reconciliation, incident response, and recovery are tested.
+- **Not ready:** Key ownership is unclear, client liabilities cannot be reconciled, or recovery depends on undocumented vendor actions.
+- **Common failures:** Confusing keys with legal ownership, relying on a single operator, assuming cold storage is risk-free, and treating proof of reserves as a complete financial statement.
+
+## 10. Common misunderstandings
+
+| Misunderstanding | Correct explanation |
+|---|---|
+| “The custodian holds the key, so it owns the asset.” | Technical access and legal entitlement are separate questions. |
+| “Cold storage means no cyber risk.” | Offline controls reduce some threats but introduce physical, insider, recovery, and process risks. |
+| “MPC and multisignature are the same.” | They are different techniques and depend on protocol and implementation. |
+| “Proof of reserves proves solvency.” | Asset evidence alone may not establish complete liabilities, claims, or encumbrances. |
+| “Every token represents the same kind of right.” | Token rights depend on the asset, issuer, contract, and legal framework. |
+
+## 11. Tools and standards
+
+Evaluate key-management and signing technology, HSMs, MPC or multisignature implementation, blockchain analytics, transaction monitoring, and reconciliation tools against the bank’s threat model and architecture standards. Review cryptographic design and recovery independently. For regulatory scope, use current primary legislation and regulator guidance for the relevant jurisdiction.
+
+## 12. Decision checklist
+
+Record supported assets and networks, service legal entity, client rights, key control, approval policy, recovery, network monitoring, fees, reconciliation, provider dependencies, regulatory permissions, incident handling, asset return, and exit plan.
+
+## 13. Practice
+
+1. Explain the difference between control of a key and a client’s legal right.
+2. Draw the approval and signing path for an outbound transfer.
+3. Design a reconciliation between client entitlements and wallet balances.
+4. Describe what evidence proof of reserves does and does not provide.
 
 ## Summary
-Digital asset custody is the keystone of any bank's tokenized-asset strategy. It trades the familiar counterparty-risk model for cryptographic and governance risk, but when implemented with MPC, cold storage, and third-party proof-of-reserves, it satisfies both client expectations and emerging regulatory demands.
+
+Digital-asset custody links cryptographic signing controls with client rights, records, operations, and legal obligations. Good design protects signing authority, verifies instructions, monitors the network, reconciles client positions, and tests recovery. No single technology proves ownership, solvency, or regulatory compliance.
 
 ---
+
 **Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2026-09-16*
-
----
-**One diagram required. Both brief + detail must exist before ✓.**
+*Last updated: 2026-11-30*

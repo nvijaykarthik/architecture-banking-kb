@@ -1,232 +1,151 @@
-# C4-04 Reference data management — DETAIL
-> **Category:** Cx — Reference Data · **Difficulty:** ●/◑/○/◔ : ◑ · **Banking-relevant:** yes / 💳
+# [C4] Reference data management — DETAIL
+
+> **Category:** C4 Technology & Data · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳  
 > **Companion brief:** `briefs/C4-04-reference-data-management.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An architect or data steward who needs to design reliable identifiers and descriptive data across custody systems.
 
----
+## 1. Definition
 
-## 1. Precise definition
-Reference data management (RDM) is the **governed discipline of curating authoritative master databases** for financial instruments, securities, counterparties, and identifiers, and then **propagating canonical mappings** to all dependent systems. The foundational identifiers are:
+Reference data management (RDM) is the governed process for collecting, validating, maintaining, and distributing descriptive data used to identify and process business objects. In custody, this includes financial instruments, issuers, accounts, counterparties, markets, currencies, and settlement instructions. RDM combines source management, matching, stewardship, data quality, effective dating, and distribution. It is not simply a vendor feed or a database.
 
-- **ISIN** (ISO 6166): 12-character structured identifier; country prefix + national identifier + check digit.
-- **CUSIP** (Committee on Uniform Securities Identification Procedures): 9-digit numbering system for US and Canadian markets.
-- **SEDOL** (Stock Exchange Daily Official List): 7-character alphanumeric identifier, primarily UK and Irish equities.
-- **RIC** (Reuters Instrument Code): cryptic ticker + exchange code (e.g., `ES5.L`); used by Refinitiv.
-- **BUID** (Bloomberg Universal Identifier): a persistent, instrument-level identifier used across Bloomberg's ecosystem (yield language, loan, FX).
-- **BBG Logger / BBG RICS:** Bloomberg-specific rich instrument context system.
-- **MCID / WARC:** Morningstar Corporate Actions ID and World-Check Relative ID; entity and historical-event linkage.
-- **NACE / SIC / LEI / LEAC:** sector classifiers; legal entity / legal address / API identity for regulatory reporting.
+## 2. Why it matters
 
-The RDM operation is split into two layers: the **asset master** (the canonical, enriched security record) and the **identifier resolver** (the mapping engine that resolves all subtitle tickers to a single master record).
+Custody systems receive information from clients, brokers, custodians, market infrastructures, data vendors, and internal product teams. Each source may use a different identifier or description. A wrong mapping can lead to a rejected instruction, an incorrect position, a missed corporate action, or a reporting error. Consistent identifiers help link records, but only if the mapping is valid for the instrument, market, and effective date.
 
-## 2. Why it exists (the problem it solves)
-Financial markets run on messy, overlapping, multi-lingual identifiers. Without RDM, every downstream system — trade, custody, pricing, corporate actions, risk, reporting — must independently decide which code to use. The consequences are failures:
+## 3. Core concepts
 
-- **Reconciliation fire:** a trade captured as RIC, a position received as ISIN, and a corporate action processed as CUSIP produce three "different" securities when they are the same economic instrument.
-- **Regulatory settlement failure:** a CSD may reject a SETTX message because the security identifier does not match its accepted format; the rejection often surfaces only after the settlement deadline.
-- **Valuation and P&L errors:** collateral or derivative valuation feeds off the wrong ISIN / ticker, producing a stale or completely wrong market value.
-- **Reporting misclassification:** MiFID II RTS 12 / MiFIR regulations require reporting against a single, unambiguous identifier; multiple codes for one instrument cause duplicate or omitted reports.
-- **Client onboarding churn:** every new custodian must re-map identifiers, producing weeks of "data-match" delays.
+| Term | Meaning |
+|---|---|
+| Reference data | Descriptive information used to identify or process an object. |
+| Instrument | A financial product such as a share, bond, fund unit, or derivative. |
+| Identifier | A code assigned under a scheme or by a provider to refer to an object. |
+| ISIN | An international identifier for a financial instrument under ISO 6166. |
+| CUSIP | A nine-character identifier used mainly for securities in the US and Canada. |
+| SEDOL | A seven-character identifier used for securities in UK and Irish markets. |
+| RIC | A Refinitiv instrument code, often linked to a market or quotation. |
+| Internal ID | A bank-managed identifier used to link its own records. |
+| Golden source | The approved source for a particular attribute, such as currency or maturity. Different fields may have different sources. |
+| Data lineage | Evidence showing where a value came from and how it changed. |
+| Effective date | The date from which a value or mapping is valid for business processing. |
+| Steward | A person or role responsible for reviewing and resolving defined data issues. |
 
-RDM exists to make the **identifier trust boundary** auditable, automated, and cross-jurisdictional.
+Do not assume one identifier fully describes an instrument, that one instrument always has exactly one external code, or that every vendor code is portable to other systems.
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| ISIN | ISO 6166 global identifier; country code, issuer code, check digit. |
-| CUSIP | US/CAN numbering; maintained by S&P Global; nine digits. |
-| SEDOL | UK/Irish; seven alphanumeric; maintained by LSEG. |
-| RIC | Refinitiv ticker; exchange + cryptic; non-ISO; aliases local IDs. |
-| BUID | Bloomberg Universal Instrument Identifier; persistent across releases. |
-| BBG RICS | Bloomberg rich instruments context system; mapping + metadata. |
-| MCID | Morningstar Corporate Actions ID; event-level uniqueness. |
-| WARC | World-Check Relative ID; entity linkage across data providers. |
-| Asset master | Canonical, enriched security record; includes ISIN, CUSIP, SEDOL, coupon, currency, maturity, issuer, MIC, and classification. |
-| Identifier resolver | Runtime service: given any subscriber-format code (RIC / BBG / Reuters), returns canonical ISIN / internal ID. |
-| Stewardship model | Governance process: who proposes, edits, imports, and approves a security record. |
-| Equivalence | A regulatory-defined mapping that allows multiple identifiers for the same instrument (e.g., ISIN -> CUSIP for US-listed securities). |
-| Status lifecycle | Not-equals -> Trading -> Flagged -> Corporate-Action-In-Progress -> Default -> Delisted -> De-ISIN (optional). |
+## 4. How it works
 
-## 4. How it works (architecture / mechanism)
+1. **Define the object and data needs:** Decide what instrument, account, entity, or market attributes are required and which systems consume them.
+2. **Select approved sources:** Record the source and authority for each attribute, the licence or use conditions, and the refresh frequency.
+3. **Ingest and preserve:** Retain the incoming data and metadata, including provider, timestamp, and effective date.
+4. **Validate:** Check format, required fields, identifier checks, source status, and changes that may affect settlement or valuation.
+5. **Match and resolve:** Compare identifiers and attributes. Use deterministic rules for clear matches and stewardship review for ambiguous cases.
+6. **Approve and version:** Record the decision, approver, source evidence, effective date, and any superseded value.
+7. **Distribute:** Publish the approved record to systems through controlled interfaces and notify affected consumers of material changes.
+8. **Monitor:** Track stale records, failed mappings, duplicate objects, overrides, and downstream breaks.
 
-### 4.1 RDM architecture
-```
-Source feeds (Bloomberg, Refinitiv, Markit, CUSIP Global Services, ISIN Agencies)
-    |
-    v
-Ingestion layer: web services, SFTP, API polling
-    |
-    v
-Staging: raw normalization (case, whitespace, encoding fixes)
-    |
-    v
-Matching & dedup: record linkage (probabilistic / deterministic algorithms)
-    |
-    v
-Stewardship queue: human-in-the-loop resolution for ambiguous matches
-    |
-    v
-Certified asset master
-    |
-    v
-Resolver: active / static cache (identifier -> master ID)
-    |
-    v
-Downstream consumers (core custody, trade, pricing, reporting)
-```
-
-### 4.2 The "one master, many aliases" principle
-- A single security (e.g., Apple Inc. common stock) has:
-  - **One canonical `supplyMap` entry: `ISIN`** (or a chosen primary master key).
-  - **Multiple `supplyMap` entries for the alias:** `CUSIP` (`037833100`), `ISIN` (`US0378331005`), `BBG BUID` (`US0378331005 <EQ>`), `RIC` (`AAPL <US>`), `MCID` (`002263322`), etc.
-  - **Status gate:** a record cannot reach "Trading" if any critical attribute (issuer, currency, MIC) is unverified.
-
-### 4.3 The resolver API
-At runtime, a position update arrives with a `BBG-RIC`:
-1. Request: `GET /rdm/resolve?key=ESMA000`
-2. Resolver service:
-   - Hash lookup in hot cache -> hit -> return `internalSecurityID`.
-   - Miss -> fallback to Materialized / Elasticsearch index -> return `internalSecurityID`.
-3. Inserts a short-lived entry in the resolver cache for locality.
-4. `internalSecurityID` is written to the custody core: every transaction uses the internal key, never the raw ticker.
-
-### 4.4 Diagrams
-**Diagram A — Core structure** (highlight master = amber, aliases = green, consumers = grey):
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    BLP[Bloomberg Feeds]:::context -->|raw symbols| INGEST[Ingestion Layer]
-    REF[Refinitiv Feeds]:::context -->|raw symbols| INGEST
-    CUSIP[CUSIP Agency Feeds]:::context -->|raw identifiers| INGEST
-    NASDAQ[ISIN Agency Feeds]:::context -->|raw identifiers| INGEST
-    INGEST -->|normalize| MATCH[Matching & Dedup]:::core
-    MATCH -->|unresolved| STEWARD[Stewardship Queue]:::critical
-    STEWARD -->|certified| MASTER[Asset Master - ISIN]:::critical
-    MASTER -->|alias map| ALIAS[Alias / Synonym Registry]:::core
-    MASTER -->|ID lookup| BY_ISIN[By ISIN Consumer]:::context
-    ALIAS -->|ID lookup| BY_RIC[By RIC Consumer]
-    BY_ISIN -->|cache| TTL[Resolver Cache]:::core
-    BY_RIC --> TTL
-    style MASTER fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-```
-
-**Diagram B — Lifecycle / flow** (highlight active = green, stale = red, authority = gold):
 ```mermaid
 flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,color:#000
-    New[New Feed Ingestion]:::ok -->|parse| Stage[Staging & Clean]:::ok
-    Stage -->|ambiguous| Steward[Stewardship Review]:::risk
-    Stage -->|auto-match| Match[Deterministic Match]:::ok
-    Match -->|fail| Fail1[Log & Retry]
-    Steward -->|approve| Master[Certified Master]:::ok
-    Steward -->|reject| Reject[Return/Reject]
-    Master -->|publish| Pub[Resolver Publish]:::ok
-    Pub -->|cache| Cache[Resolver Cache Hot]:::ok
-    Cache -->|stale + TTL| Tm[TTL Expire / Deprecate]:::risk
-    Tm -->|if still active| Publish[Re-publish]:::ok
-    Publish --> Cache
-    style Master fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    Source[Market, provider, or client source] --> Ingest[Ingest with lineage]
+    Ingest --> Validate[Validate format and attributes]
+    Validate --> Match[Match identifiers]
+    Match --> Decision{Clear match?}
+    Decision -->|No| Steward[Steward reviews evidence]
+    Decision -->|Yes| Approve[Approve and version record]
+    Steward --> Approve
+    Approve --> Publish[Publish to consumers]
+    Publish --> Monitor[Monitor quality and downstream breaks]
 ```
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| Third-party RDM SaaS (Six Street / AlphaData) | Large-firm, multi-asset, multi-jurisdiction; vendor funds R&D | Need for deep customization, data sovereignty | Cost vs. product depth |
-| In-house RDM (Markit / DTCC data + bespoke matching) | Proprietary asset classes (private equity, complex derivatives) | Slow to ingest new markets; ops burden | Specialization vs. timeliness |
-| Open-source + internal matching (PostgreSQL + Elasticsearch + Dedup rules) | Small firm, specialized jurisdiction | Matching accuracy for derivates / MBS | Control vs. completeness |
-| Federated RDM (multiple providers, no single master) | Highly multinational with no local waiver | Inconsistent identity; high reconciliation risk | Local nuance vs. analytics continuity |
+### Matching and change control
+
+Matching should use a combination of identifier, issuer, instrument type, market, currency, maturity, and other relevant attributes. A symbol or company name alone is often insufficient. Store aliases with their source and validity period rather than overwriting one code with another. Corporate actions, exchange changes, identifier replacement, and instrument lifecycle events may require new records or effective-dated changes.
+
+## 5. Operating model options
+
+| Model | Benefit | Concern |
+|---|---|---|
+| Central master-data team | Consistent review and distribution | Can become a bottleneck if business domains do not own data quality |
+| Domain stewardship with shared standards | Subject experts resolve local meaning | Requires common definitions and cross-domain coordination |
+| Vendor-provided master | Broad market coverage and maintained content | The bank must assess source authority, licensing, timeliness, and corrections |
+| Federated sources by attribute | Uses the best source for each data element | Requires clear authority rules and conflict resolution |
+
+Most banks use a combination: approved external sources, internal identifiers, central standards, and accountable business stewards.
 
 ## 6. Relationships to sibling topics
-- **C4-03 (Core data model):** the core model's `instrument` table is a projected view of the RDM master; any drift there is a reconciliation failure.
-- **C4-02 (Smart custody):** smart custody's API-first nature pushes the resolver into the critical path of every position query; it must be sub-50ms and cache-aware.
-- **C2-08 (Corporate actions):** corporate actions use the MCID / WARC / BBG event feed; mapping failure here means missed entitlements.
-- **C3-01 / C3-03 / C3-08 / C3-09:** MiFID II / CSD / Tax / Transaction reporting all consume canonical identifiers; a wrong ISIN triggers a reporting gap.
-- **C2-03 / C2-04 (Receiving safekeeping / delivery to CSD):** safekeeping receipts must match the CSD's accepted identifier; mismatch = settlement fail.
 
-## 7. Banking / financial-services context 💳
-A $2Tnl global custodian has 47 data-provider feeds for 12,000 ISIN-equivalent identifiers:
+- **Core data model:** Defines how instruments, accounts, positions, and transactions relate.
+- **Integration architecture:** Carries reference updates to consuming systems.
+- **Reconciliation:** Helps find consequences of incorrect or stale mappings.
+- **Corporate actions:** Uses instrument and event identifiers to allocate entitlements.
+- **Compliance reporting:** May require specific identifiers and data attributes for a given regime.
 
-- **Crux:** a stale Bloomberg RIC (`AAPL <US>` -> `ES5.L`) due to a subscription lapse caused a T+5 reconciliation gap every Monday morning, producing a $500K collateral mis-valuation for the week.
-- **Regulation:** a MiFID II/S streamline reporting deadline (T+10) was missed on a US small-cap because the internal RDM inventory did not recognize that CUSIP `010101010` is now listed as a dual-listing (same ISIN, two CUSIPs).
-- **Business reason:** 70% of provider-to-provider mapping is automated; 30% requires steward time. The firm operates a "steward-first" model for anything outside the top 500 securities.
-- **Failure consequence:** a €40M sovereign bond position was accidentally associated with the wrong SEDOL (confusing two Polish issuers with identical names). The swap back took six weeks and cost the firm a basis-point recapture — plus a DORA regulatory censure.
+## 7. Banking context and controls
 
-## 8. Reference architecture / worked example
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-    BLP[Bloomberg Feeds]:::context --> INGEST[Ingestion Layer]:::service
-    REF[Refinitiv Feeds]:::context --> INGEST
-    ISIN_AG[ISIN Agencies]:::context --> INGEST
-    INGEST --> MATCH[Matching & Dedup]:::service
-    MATCH --> STEWARD{Stewardship?}
-    STEWARD -->|auto| MASTER[Asset Master::data]
-    STEWARD -->|manual| QUEUE[Stewardship Queue]
-    QUEUE --> MASTER
-    MASTER --> ALIAS[Alias Registry::data]
-    ALIAS -->|lookup| CID[Core Custody Core]:::service
-    CID -->|position feed| RPT[Reporting / Risk]:::service
-    style MASTER fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-```
+Reference data affects settlement, valuation, corporate actions, client reporting, risk, and regulatory processes. Controls should include approved sources, validation rules, stewardship for exceptions, effective dating, change evidence, downstream impact analysis, and reconciliation. External identifiers and regulatory-reporting requirements are regime-specific; consult the applicable market and legal sources rather than assuming a code is accepted everywhere.
 
-## 9. Maturity & adoption signals
-- **Adopt when:** firm has >10 data-provider feeds, manual reconciliation, and wants to meet MiFID II / DORA data lineage requirements.
-- **Anti-signals:** no dedicated data-stewardship team; "we just use Bloomberg wrappers"; no regulatory audit of identifier accuracy.
-- **Common failure modes:**
-  1. **Missing equivalence:** a CUSIP maps to two ISINs (U.S. dual-listing) and the resolver has no equivalence table, causing two positions for one economic exposure.
-  2. **Stale status:** entity is delisted but remains "Trading" in the master, causing CSD settlement rejection.
-  3. **Homogeneous case normalization:** ISINs are uppercase, SEDOLs are mixed-case, CUSIPs are numeric; a simple-case match misses 18% of cross-jurisdiction duplicates.
+The bank should separate the source’s identifier from its internal key and preserve the mapping. This allows a provider code to change without rewriting historical transactions, while retaining enough information to reproduce past processing.
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|------------------|
-| ISIN vs CUSIP vs SEDOL | all identify a security, but each originates from a different standard; they are not synonyms. |
-| RIC vs ISIN | RIC is a Refinitiv ticker; ISIN is ISO 6166; one can map to many. |
-| Reference data vs transaction data | reference data is static (the dictionary); transaction data is the movement through that dictionary. |
-| Asset master vs. security catalogue | asset master is curated and governed; catalogue is a dump of all provider feeds. |
+## 8. Worked example
 
-## 11. Tools & standards to know
-- **Standards:** ISO 15022 (UAG), ISO 20022 (pain.001), ISIN Agency guidelines, CUSIP Global Services rules.
-- **Frameworks / regulators:** MiFID II / MiFIR, DORA, CSD Regulation (EU 2022/23693), MMF (Money Market Fund) guidelines.
-- **Common tooling:** Archi / Excalidraw (for mapping diagrams), Elasticsearch (resolver index), Python-recordlinkage (dedup), Neo4j (equivalence graph), Confluent (CDC).
-- **Mandatory reading:** *ITG Issue Identification Study*; *Six Street RDM White Paper*; *DTCC LYNX Reference Data Overview*.
+**Hypothetical:** A settlement instruction arrives with a vendor code, but the bank’s core uses an internal ID and the market message requires a different identifier.
 
-## 12. ADR template (ready to fill in)
+**Design:** The resolver checks a versioned alias table and confirms the code maps to the same instrument for the relevant market and date. If issuer, currency, or market attributes conflict, the instruction enters a stewardship queue. The approved mapping is distributed to settlement and reporting systems, and the source and effective date remain available for audit.
+
+**Decision record:**
+
 ```markdown
-# ADR-17: Bloomberg BUID canonical vs. proprietary internal ID
+# ADR-RDM-01: Internal instrument key and external aliases
 ## Status
 Proposed
 ## Context
-Evaluate replacing BBG-based internal security IDs with a canonical BUID-derived master for $800Bnl Asian custody book.
+Multiple systems and providers use different identifiers for the same instrument.
 ## Decision
-Adopt BUID as the canonical standard upstream (with ISIN/CUSIP synonym layer); keep internal numeric ID for legacy core to avoid a re-interfaced core migration.
+Maintain a bank internal key and store external identifiers as source- and date-qualified aliases.
 ## Consequences
-- Positive: eliminates RIC mismatch errors; aligns with DTCC LYNX-style standard.
-- Negative: 70/30 auto-match carve-out requires custom dedup rules; BUID fees may reduce vendor negotiation leverage.
+- Internal records remain stable when provider codes change.
+- Mapping quality, effective dates, and licensing need ownership.
+- Ambiguous matches require a controlled review rather than automatic guessing.
 ## Alternatives considered
-1. Pure ISIN/CUSIP master — rejected: loses Bloomberg ecosystem coverage (e.g., non-listed instruments).
-2. Hybrid BUID + internal bridge (chosen).
+1. Use a vendor identifier as the bank-wide key; rejected because it couples internal records to one provider.
+2. Store free-text symbols; rejected because matching and audit are unreliable.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** define in 2 min without notes.
-2. **Model:** produce an ArchiMate / relationship diagram from scratch: Data Resource (Asset Master) -> Core Service (Resolver API) -> Application (Custody Core).
-3. **ADR:** write a decision applying ADR-17 to a proposed Azure Data Factory / Databricks pipeline for RDM ingestion.
-4. **Defend:** roleplay explaining equivalence to a non-technical CRO.
+## 9. Adoption signals
+
+- **Ready:** Attribute owners, approved sources, mapping rules, steward capacity, lineage, and consumer impact processes are defined.
+- **Not ready:** Systems overwrite identifiers without source history or business teams cannot resolve ambiguous matches.
+- **Common failures:** Treating a ticker as a permanent identifier, ignoring validity dates, using one source for every attribute, and propagating corrections without identifying affected records.
+
+## 10. Common misunderstandings
+
+| Misunderstanding | Correct explanation |
+|---|---|
+| “ISIN is the one universal key for everything.” | It is an important instrument identifier, but internal records and other external identifiers still have roles. |
+| “Reference data never changes.” | Identifiers, attributes, status, and mappings can change over time. |
+| “One master per jurisdiction is always required.” | Mastering strategy depends on the data domain and business/legal needs; one internal record can hold several scoped identifiers. |
+| “A vendor code is authoritative because it is widely used.” | Authority must be defined by attribute, use, market, and agreement. |
+| “A successful lookup proves the match is correct.” | Matching rules can be wrong; evidence, quality checks, and exceptions remain necessary. |
+
+## 11. Tools and standards
+
+Use the applicable identifier schemes, source data agreements, internal data catalogue, stewardship workflow, quality checks, and distribution services. Record versions of ISO or market standards where relevant. Tooling may include a data catalogue, matching service, reference-data platform, cache, or graph, but the governance model matters more than the product name.
+
+## 12. Decision checklist
+
+Define objects, attributes, approved sources, identifier roles, matching rules, effective dating, stewardship, data licensing, update frequency, consumers, correction propagation, historical retention, and reconciliation controls.
+
+## 13. Practice
+
+1. Explain why a ticker is not a reliable permanent instrument key.
+2. Draw the path from source feed to approved master and downstream settlement system.
+3. List attributes that could help distinguish two similar-looking securities.
+4. Design how a corrected identifier mapping affects historical transactions and future instructions.
 
 ## Summary
-Reference data management is the **identity engine** of the custody platform. Without it, every downstream system is a fragmented island of conflicting identifiers. The two-layer architecture (asset master + resolver) is the bottleneck-free pattern: the master is curated centrally, the resolver is a fast cache layer. The next evolution is semantic-enriched masters (MCID-linked events, ESG taxonomy tags, climate-risk overlays) where identifier governance becomes a regulatory asset in itself.
+
+Reference data management makes sure custody systems use reliable, traceable descriptions and identifiers. Good design records which source supplied each value, when it applies, how ambiguous matches are resolved, and which systems consume the result. This reduces preventable mismatches without pretending one identifier or provider fits every use.
 
 ---
-**Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2026-09-16*
 
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ✅ Covered  
+*Last updated: 2026-11-30*

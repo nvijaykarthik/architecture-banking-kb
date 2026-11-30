@@ -1,66 +1,49 @@
-# C9-01 Digital Assets Custody — BRIEF
+# [C9] Digital-asset custody — BRIEF
 
-> **Category:** C9/C10 — Asset Custody · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳
+> **Category:** C9 Emerging & Systemic · **Difficulty:** ○ · **Banking-relevant:** yes / 💳
 
-> **One-liner:** Digital assets custody is the secure holding, administration, and transfer of tokenized or native crypto assets on behalf of clients, combining cold-storage key management with real-time accounting and regulatory reporting.
+> **In one sentence:** Digital-asset custody combines records of a client’s rights with controls over the keys or other means used to access assets on a distributed ledger.
 
-> **Why an enterprise architect / trainee cares:** Every major bank is evaluating tokenized deposits, carbon credits, or CBDC. If you cannot explain custody—cold wallets, hardware security modules, proof-of-reserves, and legal ownership separation—you sound naive in front of the CIO and the risk committee.
+> **Why an architect or trainee should care:** A transaction signed with a private key may be difficult or impossible to reverse. The bank must control who can initiate and approve transactions, reconcile client records to the ledger, and understand the legal arrangement.
 
-## Quick definition
+## Quick explanation
 
-Custody of digital assets is the safekeeping and administration of cryptographic keys that control on-chain value, mirrored by a ledger of off-chain entitlements. Unlike fiat custody (where the bank is the counterparty to a ledger entry), digital asset custody must prove that client holdings are mathematically backed by on-chain proofs while the bank actually holds the private keys in hardware.
+For many crypto-assets, control of a private key is needed to authorise an on-chain transfer. Custody may involve generating and protecting keys, approving transactions, monitoring the network, and maintaining a client-level register. Key control does not by itself prove legal ownership or guarantee that assets are recoverable if a provider fails. Tokenised securities can also have rights and records outside the blockchain.
 
-## Key ideas / terms
+## Key terms
 
-- **Cold storage:** Private keys stored offline (air-gapped) in hardware security modules (HSMs) or encrypted hardware wallets; never exposed to network traffic.
-- **Hot wallet:** Private keys in an online service for trading; higher liquidity but must be actively managed with multi-sig and withdrawal limits.
-- **Proof of reserves:** A cryptographic audit showing that the custodian’s on-chain holdings ≥ total client entitlements.
-- **Gas fees:** Network transaction cost, paid by the wallet owner (or custodian, if passed through).
-- **Key custody vs asset custody:** Key custody = who controls the private key; asset custody = who holds the on-chain balance. Legal and technical custody should be separable.
+- **Private key:** Secret cryptographic information used to authorise a transaction.
+- **Hot wallet:** A wallet connected to online systems for more frequent transactions.
+- **Cold storage:** A method that keeps signing capability offline or more isolated; the exact design varies.
+- **MPC / multisignature:** Techniques that require multiple parties, devices, or key shares to approve a transaction.
+- **On-chain / off-chain record:** Ledger activity visible on the blockchain / the custodian’s client and operations records.
 
-## The mental model
+## Mental model
 
-Digital asset custody sits between three boundaries: the crypto exchange/mediator layer, the bank’s internal ledgers, and the regulator. The bank must hold enough keys to transact but never so many that a single incident controls all funds. The mental model is "zero-knowledge custody": the client proves the bank holds assets without the bank ever exposing raw keys, and the bank proves ownership to regulators without publishing all addresses.
-
-## One diagram (mandatory)
+Protect signing authority, verify the instruction, broadcast the transaction, monitor network confirmation, and reconcile the result to the client register. Keep legal rights, wallet control, network finality, and client accounting as separate questions.
 
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Client[Client]:::context --> OnChain[On-chain Wallet]:::critical
-    OnChain --> Custodian[Custodian HSM]:::core
-    Custodian --> Bank[Bank Internal Ledger]:::context
-    Bank --> Audit[Proof-of-Reserves Audit]:::critical
+flowchart LR
+    Client[Authorised client instruction] --> Policy[Limits and approval policy]
+    Policy --> Signing[Protected signing process]
+    Signing --> Network[Distributed ledger]
+    Network --> Monitor[Confirmation and monitoring]
+    Monitor --> Reconcile[Reconcile client register]
+    Reconcile --> Client
 ```
-```
-
-## When to use / when NOT to use
-
-- ✅ **Use when:** Launching a tokenized-deposit product, integrating a crypto exchange, or storing client NFTs/carbon credits on a public chain.
-- ⚠️ **Avoid when:** No client demand, no settlement partner, and no legal wrapper (partnership or LLC) to hold keys—regulatory risk is unbounded.
 
 ## Banking example
 
-HSBC tested tokenized US Treasuries on a private chain (JPMorgan’s Onyx proof-of-concept). The custody model used multi-party computation (MPC) key splits: no single officer held a full key. The bank's internal ledger mirrored the on-chain balance. DORA and the EU MiCA framework require that custody risks be managed under the same ICT risk management rules as traditional assets.
+A client requests a token transfer. The bank checks the account mandate, destination address, asset, amount, and required approvals before signing. After broadcasting, it monitors confirmations and records the transaction result. The bank also explains which legal entity provides the service and what happens if keys, a provider, or the network becomes unavailable.
 
-## Common confusions (don't mix these up)
+## Common mix-ups
 
-- **Direct custody** vs **indirect custody:** Direct = bank holds keys; indirect = bank holds entitlement to a transfer agent or exchange.
-- **Key custody** vs **asset custody:** Holding the key is technical; legally the bank must demonstrate ownership, which requires additional documentation.
+- **Key custody vs. asset rights:** Controlling a key is a technical capability; the client’s legal rights depend on the agreement and law.
+- **Proof of reserves vs. solvency:** Showing some wallet assets does not by itself prove all client liabilities or other obligations.
+- **Tokenised asset vs. native crypto-asset:** A token may represent rights in an asset recorded elsewhere; the token and underlying asset need separate legal and operational analysis.
 
-## Interview / recall prompt
+## Further reading
 
-“Explain digital asset custody in 2 minutes without notes.”
-- Cold-storage keys vs hot-wallet liquidity needs.
-- MPC > single-key custody; one operator loss = frozen funds.
-- Proof-of-reserves = regulator’s audit demand, not marketing.
-- Reconciliation must map on-chain UTXOs to off-chain client ledgers.
-- Legal wrapper required in most jurisdictions to separate client assets from bank assets.
+- [EU Markets in Crypto-assets Regulation, Article 75](https://eur-lex.europa.eu/eli/reg/2023/1114/2024-01-09) — requirements for crypto-asset service providers offering custody and administration in scope.
 
-## Status
-☐ Not started · See detail doc: `details/C9-01-digital-assets-custody.md`
-
----
-**One diagram required. Both brief + detail must exist before ✓.**
+**Status:** See the companion detail: `details/C9-01-digital-assets-custody.md`.

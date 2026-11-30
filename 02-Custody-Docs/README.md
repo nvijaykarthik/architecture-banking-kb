@@ -1,32 +1,36 @@
-# Custody & Asset Management Documentation
+# Custody & Asset Management Knowledge Base
 
-Bank operations knowledge base for custody and asset management.
+A learning and reference repository for custody and related asset-management services in banking.
 
-## What is here
+## Repository map
 
-- `templates/` — Brief and detail templates (must be used for every topic)
-- `tasks/` — pending and covered topics
+- `briefs/` — plain-language topic summaries for quick learning and recall.
+- `details/` — deeper explanations, process flows, architecture choices, and practice prompts.
+- `templates/` — starting structures for new or substantially revised topics.
+- `TASKS.md` — canonical topic catalog and completion tracker.
+- `CUSTODY-KNOWLEDGE-REPO-ANALYSIS.md` — coverage review and recommended improvements.
+- `LEARNING-PLAN.md` — study sequence; check topic IDs against `TASKS.md`.
+- `topics.md` — earlier topic outline; do not treat it as a second current tracker.
 
-## How to use
+## Working with a topic
 
-1. Pick a topic from `TASKS.md`.
-2. Read the corresponding templates in `templates/`.
-3. Produce `briefs/{{slug}}.md` and `details/{{slug}}.md`.
-4. Each must contain at least one Mermaid diagram.
-5. Mark the topic `✅` in `TASKS.md` only after both files exist.
+1. Choose the topic ID and filename in `TASKS.md`.
+2. Read the brief first; use the detail for mechanisms, trade-offs, controls, and examples.
+3. Keep the brief and detail aligned. Both must include at least one useful Mermaid diagram.
+4. Mark a topic covered in `TASKS.md` only when both files exist and meet the diagram requirement.
+5. Keep the dashboard in sync with row statuses and file inventory.
 
-## Rules
+## Editorial standards
 
-- Brief: ≤ 2000 words, interview-ready, 5–10 min read.
-- Detail: ≤ 4000 words, 13 sections, ≥1 Mermaid diagram.
-- No emojis.
-- Tone: direct, terse, developer-to-reader, no fluff.
+- Use everyday language first; explain technical terms when they are needed.
+- State when legal, regulatory, market, or provider practices vary by jurisdiction.
+- Cite authoritative sources for specific regulatory claims and dated market facts.
+- Do not use made-up company examples, survey findings, pilot results, or performance statistics. Label hypothetical examples as hypothetical.
+- Distinguish what a custodian, client, investment manager, broker, CSD, and CCP actually do.
+- Keep brief documents under 2,000 words and detail documents under 4,000 words unless a topic needs an explicit exception.
+- Explain acronyms at first use and avoid unexplained jargon.
+- Use diagrams to explain flows or relationships, not as decoration.
 
-## Progress
+## Study plan
 
-- Open `TASKS.md` to see the dashboard.
-- Update the dashboard after your batch.
-
-## 2-Week Mastery Plan
-
-- `LEARNING-PLAN.md` contains a day-by-day schedule for self-study.
+`LEARNING-PLAN.md` contains a 14-day self-study sequence. It is a guide, not a substitute for the topic tracker.

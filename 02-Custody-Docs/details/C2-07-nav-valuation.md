@@ -1,208 +1,145 @@
-# [C2] NAV valuation — DETAIL
-> **Category:** C2 Core Business Flows · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳
+# [C2] Fund valuation and net asset value — DETAIL
+
+> **Category:** C2 Core Business Flows · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳  
 > **Companion brief:** `briefs/C2-07-nav-valuation.md`
+>
+> **Target reader:** An architect or trainee who needs to understand the valuation inputs, calculation, ownership, and controls around a fund NAV.
 
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+## 1. Definition
 
----
+Net asset value (NAV) is the value of a fund’s assets minus its liabilities at a stated valuation date and time. NAV per unit (or per share) is the fund’s net assets divided by the number of units or shares outstanding, using the fund’s rules. NAV is not the same thing as NAV per unit, a client’s custody balance, or the value of every security at an executable market price.
 
-## 1. Precise definition
-Net Asset Value (NAV) is the market-value-based unit value of an investment fund (collective investment scheme, unit trust, or fund of funds), calculated as the pool's assets (including accrued income) minus liabilities (including accrued expenses and fees) at a specific valuation date, divided by the number of outstanding units, possibly adjusted for corporate actions and weightings.
+## 2. Why it matters
 
-## 2. Why this exists (the problem it solves)
-Before institutionalized fund accounting, investors trusted paper prospectuses and bank pronouncements. The problem: there was no single trust reference. NAV solves it by providing a point-in-time, auditable, and published market value. Without NAV, there is no basis for client accounting, performance attribution, or regulatory reporting (MiFID II, UCITS, AIFMD, FCA, SEC).
+Funds use valuation outputs for reporting and, depending on the fund type and rules, for subscriptions, redemptions, and performance measurement. A wrong position, price, currency rate, accrual, liability, or unit count can change the result. The impact and correction process depend on the fund documents, service agreements, materiality policy, and applicable rules.
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| NAV (Net Asset Value) | The per-unit market value of the fund at a valuation date; the formula is (assets + accrued income - liabilities - expenses) / Units |
-| Asset value | The current market or fair value of all fund holdings on the valuation date; may be quoted, estimated, or matrixed |
-| Accrued income | The value of earned but not yet received income (dividends, interest, rents, FX swaps); not in the bank account yet but part of the fund |
-| Accrued expense | The value of incurred but not yet paid expenses (audit fees, manager fees, custody fees, audit fees, administration fees) |
-| Settlement date | The date the trade is settled; until then, an asset is held or a liability is owed |
-| Valuation date | The formula date on which NAV is calculated; for global funds, hundreds per day |
-| Closing NAV | The NAV published at the close of the business day; used for subscription and redemption; distinct from intraday NAV |
-| AuM weight | The percentage of the fund's assets relative to a benchmark or peer group; used for performance attribution |
-| Holdings mismatch | The difference between reported holdings (e.g., in matrix) and actual holdings (e.g., in the sub-custody) because of repo, master-sub, and collateral netting |
-| Rebase | A technical adjustment applied to a fund's NAV and returns (e.g., stock split, right offering) to keep the price and return continuous |
-| Corporate-action adjustment | The adjustment to NAV for a corporate action (dividend, right, merge, spin-off); prepay on-record cash and credit |
-| Unclaimed income | Income received by the fund but uncredited to any unit and not yet reclassified to redemption |
-| Unclaimed capital from redemption | Capital from a redemption that has not yet been classified to redemption; if not reclassified, it understates the unit price |
-| Rounding to nearest cent | NAV is rounded to an inter-credit amount; more decimal digits reduce rounding error |
-| Netting and aggregation | The process of aggregating positions, cash, and collateral across accounts; netting reduces holdings mismatch |
-| Valuation adjustment (adjust) | Any adjustment to market data (mark-to-model, matrix, corporate action, fee accrual, holdback) |
+## 3. Core concepts
 
-## 4. How it works (architecture / mechanism)
-NAV calculation is a feed-driven, snapshot process:
-1. **Receive position and cash data** from the custody valuation engine.
-2. **Apply market-data adjustments:** corporate-action adjustment, fee accrual, P&L, currency translation.
-3. **Apply holdback/charge adjustments:** anticipated fund costs; management fees; performance fees.
-4. **Calculate a total:** the sum of assets and accrued income minus liabilities and accrued expenses.
-5. **Rebase** if a corporate action (e.g., stock split) has occurred.
-6. **Divide by outstanding units:** (total assets - liabilities) / Units.
-7. **Publish** the NAV to client accounts, prospectuses, and regulators.
+| Term | Meaning |
+|---|---|
+| Valuation date/time | The specified point for valuing the portfolio and liabilities. |
+| Gross assets | The value assigned to fund assets before subtracting liabilities. |
+| Liabilities | Amounts owed by the fund, including expenses, borrowings, and other obligations. |
+| Net assets | Gross assets less liabilities. |
+| NAV per unit | Net assets divided by units or shares outstanding. |
+| Accrued income | Income earned by the fund but not yet received. |
+| Accrued expense | Expense incurred but not yet paid. |
+| Fair value | A valuation determined under the applicable accounting and fund valuation framework when a directly observable price is unavailable or unsuitable. |
+| Price tolerance | A control threshold that flags an input or movement for review. |
+| Pricing error | An error in a valuation input, method, calculation, or output. The required response depends on policy and applicable rules. |
 
-A common misconception: NAV is not cash in hand. It is the market value of assets held (cash, bonds, equities, derivatives) plus accrued income (dividends, interest), minus accrued expenses (fees, costs), divided by units outstanding.
+## 4. How NAV is produced
 
-### 4.1 Diagrams
-**Diagram A — NAV calculation snapshot** (highlight snapshot = gold, accrual = green):
+1. **Set the valuation point:** Identify the fund, valuation date and time, currency, and applicable pricing rules.
+2. **Collect positions and cash:** Obtain records from portfolio, custodian, broker, administrator, and other sources as defined in the operating model.
+3. **Obtain prices and exchange rates:** Use approved sources, preserve timestamps, and flag missing, stale, or out-of-tolerance values.
+4. **Value holdings:** Apply the fund’s policy and approved valuation methods, including methods for assets without a reliable quoted price.
+5. **Add income and liabilities:** Include accrued income, expenses, fees, borrowings, and other relevant obligations.
+6. **Apply approved adjustments:** Process corporate actions, tax, valuation adjustments, and other items according to fund policy.
+7. **Calculate net assets and per-unit NAV:** Subtract liabilities from assets, then divide by units outstanding if calculating the per-unit value.
+8. **Review exceptions and approve:** Investigate material breaks, apply maker-checker controls, and record approval.
+9. **Publish and retain evidence:** Distribute the approved output to authorised consumers and retain inputs, methods, overrides, and versions.
+
 ```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    Val[Valuation master]:::core -->|Apply corporate action adjustment]:::context
-    Val -->|Apply accrued income & expense]:::money
-    Val -->|Apply P&L]:::money
-    Val -->|Apply fee accrual]:::money
-    Val -->|Apply netted asset value]:::border
-    Val -->|Assign to sub-account]:::core
-    Val -->|Populate NAV record]:::core
-    Val -->|Check fund rules & take snapshots]:::critical
-    Val -->|Aval at unit price per NAV]:::money
-    N(NAV):::critical -->|Publish]:::core
-    class N critical
+flowchart LR
+    Positions[Positions and cash] --> Holdings[Value holdings]
+    Prices[Prices and FX rates] --> Holdings
+    Policy[Fund valuation policy] --> Holdings
+    Accruals[Accruals and liabilities] --> NetAssets[Calculate net assets]
+    Holdings --> NetAssets
+    NetAssets --> Units[NAV per unit = net assets / units]
+    UnitCount[Units outstanding] --> Units
+    Units --> Review[Review exceptions and approve]
+    Review --> Publish[Publish and retain evidence]
 ```
 
-**Diagram B — NAV data flow** (highlight NAV master = gold, sub-account = blue, cash = green):
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    ValMaster[Valuation master]:::core -->|Apply adjustment]:::money
-    ValMaster -->|Create snapshot]:::critical
-    ValMaster -->|Calculate & assign to sub-account]:::core
-    ValMaster -->|Populate NAV record]:::core
-    ValMaster -->|Apply fund rebase]:::context
-    ValMaster -->|Define NAV valuation rules & capture interest]:::money
-    ValMaster -->|Check for capital gain/loss]:::money
-    Sub[Sub-account]:::context -->|Results]:::money
-    master[Master account]:::money -->|Results]:::money
-    Cash[Master cash]:::money -->|Results]:::money
-    class ValMaster critical
-```
+### Responsibility boundary
 
-**Diagram C — Rebase and NAV adjustment** (highlight rebase = green, fund = gold):
-```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    Old NAV[Old NAV]:::money -->|Corporate action]:::core
-    Old NAV -->|Rebase]:::critical
-    New Subscribers[Subscribers]:::context -->|New units issued]:::core
-    Old NAV -->|Weighted undo]:::money
-    Weighted NAV[Weighted NAV]:::critical -->|Apply to all]:::core
-    class Old NAV,Weighted NAV critical
-```
+Who calculates the NAV depends on the fund and service model. A fund administrator may perform fund accounting and calculation; the investment manager may provide holdings and valuation inputs; the custodian may supply position and cash records or perform oversight; the depositary may have separate oversight duties for certain funds. Do not assume the custodian is always the NAV calculator or the single authoritative source for all inputs.
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| Simple NAV | Small fund, simple structure, no derivatives | Complex portfolio, repo, hedging | Simplicity vs. complexity |
-| Rebasis NAV | Fund-of-funds, index-tracking funds | Simple account funds | Continuous returns vs. complexity |
-| Intraday NAV | High-frequency or short-dated funds | Long-horizon funds | Real-time vs. reporting stability |
-| Matrix NAV | Derivatives, rehypothecation, ISDA netting | Cash-only funds | Fair-value vs. liquidity |
-| Sub-account NAV | Master-sub fund, collective investment | Single-fund | Efficiency vs. granularity |
-| Sub-unit NAV | Complex unit classes (A, B, C shares) | Simple fund | Flexibility vs. complexity |
-| Open-end NAV | Mixed-listed or open-ended funds | Fixed-term funds | Continuous vs. term |
-| Closed-end NAV | Fixed-term funds | Open-ended funds | Term clarity vs. redemption flexibility |
-| Cross-currency NAV | Global funds, multi-currency holdings | Single-currency funds | Consistency vs. currency risk |
-| Multi-master NAV | Multi-manager or multi-sub-account fund | Simple fund | Complexity vs. scalability |
+## 5. Valuation approaches and trade-offs
+
+| Approach | Useful when | Main concern |
+|---|---|---|
+| Quoted market price | A reliable price is available for the instrument and valuation point | Market closure, stale quote, or low liquidity can make the quote unsuitable |
+| Independent pricing source | A security needs a controlled price source or comparison | Vendors can differ in coverage, timing, and methodology |
+| Model-based valuation | No reliable market quote exists or the instrument requires modelling | Assumptions and model governance need review and documentation |
+| Manual valuation adjustment | A documented exceptional condition requires a controlled override | Risk of inconsistent judgment or inadequate evidence |
+| Daily vs. periodic valuation | Frequency reflects fund rules, asset liquidity, and investor dealing | More frequent pricing raises data and control demands; less frequent pricing can delay visibility |
+
+The fund’s documents, accounting framework, and applicable regulation determine which approach is acceptable.
 
 ## 6. Relationships to sibling topics
-- **C2-03 (receiving safekeeping):** Rescinding the rings to the CSD involves reconciling the custody position; the NAV is the custodian's position in the book.
 
-- **C2-06 (cash management):** Cash management is the cash side of the fund; NAV is the combined side.
+- **Safekeeping and position records:** Provide holdings and cash inputs but do not by themselves determine NAV.
+- **Corporate actions:** Can change holdings, income, and valuation inputs.
+- **Cash management:** Supplies cash balances and movements relevant to net assets.
+- **Reconciliation:** Compares valuation inputs and records across sources.
+- **Reporting and statements:** Distribute approved NAV or valuation information to permitted users.
 
-- **C2-08 (corporate actions):** Corporate actions are adjustments to NAV; they may affect the value, record date, and payment date.
+## 7. Banking context and controls
 
-- **C2-09 (proxy voting):** Proxy voting is related to the fund settlement; the NAV is the unit value
+Valuation is a controlled fund process with roles that vary by service arrangement. Important controls include approved price sources, input timestamps, stale-price and outlier checks, documented valuation policies, independent review of overrides, reconciliation of positions and cash, versioned calculations, and a defined pricing-error process. Applicable requirements vary by fund type and jurisdiction; legal and compliance teams should map the current rules to the fund and service.
 
-- **C2-10 (collateral management):** Collateral is pledged from the fund; the NAV is the asset value
+## 8. Worked example
 
-- **C2-11 (securities borrowing & lending):** Repurchase is a synthetic sale of the fund portfolio; the NAV is the base
+**Hypothetical:** A fund holds listed equities, bonds, cash, and one less-liquid instrument. The administrator receives the position and cash files from the custodian. Prices for listed holdings come from approved sources; the less-liquid instrument is valued under the fund’s documented method. Accrued interest and fees are included. The resulting total net assets are divided by the confirmed unit count. A stale bond price exceeds the review tolerance, so the administrator investigates it before approving the NAV.
 
-- **C2-12 (reporting):** Reporting reports NAV; reports provide the unit price
+**Decision record:**
 
-## 7. Banking / financial-services context 💳
-In a 2019 UK-based fund, UCC used stale market data due to a T+0, UCITS, and accredited investor; the NAV was overstated by 0.07%. This created a client complaint and a regulatory review by the FCA. The bank had to restate the NAV and produce pre- and post-statement prints. The root cause: the NAV and the valuation engine were using different market-data feeds.
-
-## 8. Reference architecture / worked example
-**Problem:** A US-based group wants to calculate NAV for a collective investment scheme with a global portfolio and a UK control and use a master-sub-account structure.
-**Decision:** Build a master NAV engine that receives data from a valuation agent; apply a 400-decimal-place rebase; use a currency-translation engine for a multi-currency fund; and reconcile daily with the sub-custodian.
-**ADR:**
 ```markdown
-# ADR-07: Master-Sub NAV Engine
+# ADR-NAV-01: Price exception review
 ## Status
-Accepted
+Proposed
 ## Context
-$2bn collective investment scheme with master-sub structure and multi-currency holdings.
+Some holdings have stale or missing prices at the valuation point.
 ## Decision
-Build a master NAV engine that receives data from a valuation engine; apply a 400-place rebase; use a currency-translation engine; reconcile daily with the sub-custodian.
+Use source timestamps and tolerance checks to create review cases. An authorised reviewer must approve a replacement or valuation adjustment, with the source and rationale retained.
 ## Consequences
-- + Single source of truth; clean reconciliation
-- - High infra cost; requires 3+ day test cycle
-- - Must manage outstanding units and corporate-action adjustments
-## Alternatives
-1. Matched with sub-account (rejected: too many manual reconciliations)
-2. Sub-rec (rejected: no single trust source)
-```
-
-## 9. Maturity & adoption signals
-- **Adopt when:** fund size > $500m, complex portfolio, or regulatory requirement
-- **Anti-signals:** > 6 days of recalc time; > 2 uncorrected breaks per month; > 6 months of stale data; > 6 months of uncorrected balance
-
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|-----------------|
-| NAV vs unit | NAV is the price per unit; unit is the instrument |
-| NAV vs market value | NAV is the price; market value is the underlying |
-| NAV vs value | NAV is the price per unit at a specific date; market value is the current price |
-| NAV vs NAV per unit | NAV per unit is the price; NAV is the total value |
-| NAV vs NAV per share | NAV per share is the price; NAV is the total value |
-| NAV vs NAV | In separate contexts, NAV and inherent visitor are distinct and usually higher, but the interpreter might conflate the two.
-
-## 11. Tools & standards to know
-- **Regulations:** MiFID II, UCITS, AIFMD, FCA, SEC Rule 12b-1
-- **Standards:** GIPS, IFRS 9, IFRS 15, 3-countries
-- **Tooling:** Bloomberg CFPM, Thomson Reuters Ion, SimCorp, Capco, Pinecone, Quanta
-- **Mandatory reading:** "The NAV process" — Exchange Act Release No. 33-8837
-
-## 12. ADR template (ready to fill in)
-```markdown
-# ADR-{{NN}}: {{decision}}
-## Status
-Accepted | Proposed | Deprecated
-## Context
-{{...}}
-## Decision
-{{...}}
-## Consequences
-- Positive ...
-- Negative ...
-...
+- Exceptions are visible before publication.
+- Review capacity and clear escalation deadlines are required.
+- The process must match the fund's valuation policy and applicable rules.
 ## Alternatives considered
-1. ...
-2. ...
+1. Carry forward every prior price automatically; rejected because some stale prices require review.
+2. Replace all missing prices with one vendor value; rejected because coverage and valuation methods differ.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** define NAV in three ways: (a) the fund unit price, (b) the fund's total value, (c) the net asset per unit.
-2. **Model:** draft a data flow diagram for NAV from valuation engine to client statement.
-3. **A:** write a decision doc choosing a master-sub NAV approach for a $1bn fund.
-4. **Defend:** roleplay explaining rebase and NAV to a non-technical CRO.
+## 9. Adoption signals
+
+- **Ready:** Valuation policy, responsibilities, sources, tolerances, unit controls, exception owners, and approval evidence are defined.
+- **Not ready:** Holdings cannot be reconciled, price timestamps are unavailable, or manual overrides lack an approval trail.
+- **Common failures:** Mixing valuation time zones, using an unapproved price, omitting an accrual, using the wrong unit count, and publishing before exceptions are resolved.
+
+## 10. Common misunderstandings
+
+| Misunderstanding | Correct explanation |
+|---|---|
+| “NAV is the price of each unit.” | NAV is total net assets; NAV per unit divides by units outstanding. |
+| “The custodian always calculates NAV.” | Responsibilities depend on the fund and service arrangement. |
+| “Every holding has a live market price.” | Some assets require approved valuation methods and review. |
+| “NAV is a continuous real-time value.” | Many funds calculate NAV at defined times or intervals; frequency depends on fund terms and rules. |
+| “A price error automatically means regulatory restatement.” | Impact and remediation depend on facts, materiality, fund policy, and applicable rules. |
+
+## 11. Tools and standards
+
+Use fund accounting or administration systems, approved pricing services, portfolio and custody records, reconciliation tools, workflow for price exceptions, and versioned calculation storage. Maintain links to the fund’s governing documents, valuation policy, accounting framework, and current jurisdiction-specific rules.
+
+## 12. Decision checklist
+
+Record valuation scope, date/time, sources, price hierarchy, currency handling, accruals, liabilities, unit source, tolerances, override approval, publication audience, error materiality, correction process, and record retention.
+
+## 13. Practice
+
+1. Calculate net assets and NAV per unit for a simple fund balance sheet.
+2. Explain what the custodian may provide to a fund administrator.
+3. Design a stale-price exception and approval workflow.
+4. List evidence needed to reproduce a published NAV.
 
 ## Summary
-NAV is the single source of truth for a fund's market value. It is a point-in-time, snapshot calculation, not a continuous stream. The architect must design for immutability, for versioned snapshots, and for a clean data-feed chain. A single stale market data source can overstate NAV by 0.07% and trigger a regulatory restatement.
+
+NAV values a fund’s assets and liabilities at a defined point. The calculation depends on positions, prices, accruals, liabilities, valuation policy, and unit count. Clear role ownership, reconciled inputs, controlled exceptions, and retained evidence help make the result explainable and reliable.
 
 ---
-**Status:** ✅ Covered
-*Last updated: 2026-06-22*
 
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ✅ Covered  
+*Last updated: 2026-11-30*

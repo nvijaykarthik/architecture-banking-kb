@@ -1,5 +1,7 @@
+> **Legacy outline:** This is an earlier, unnumbered topic brainstorm. Use `TASKS.md` as the current catalog and completion tracker. Topics below may be useful when reviewing coverage, but they are not a second active syllabus.
+
 C1 — Foundations & Fundamentals (why custody exists, 0-to-1 concepts)
-- What is custody? 
+- What is custody?
 - What is asset management?
 - Why do banks need custody? (client safety, regulatory, revenue)
 - The asset lifecycle: why custody is the safekeeping backbone
@@ -222,7 +224,7 @@ C4 — Regulatory, Compliance & Standards (12 topics, mixed)
 - C4-02 MiFID II (client assets, transaction reporting)
 - C4-03 CSDR / CSD (EU settlement, fail, CSDR PRR)
 - C4-04 EMIR, CCPs and derivatives reporting
-- C4-05 SEC / FINRA / SIPC (US) 
+- C4-05 SEC / FINRA / SIPC (US)
 - C4-06 FCA (CLIENT, CASS, UKMiFID II)
 - C4-07 Basel III (custody operational risk, counterparty)
 - C4-08 AML / KYC / CDD for custody clientele

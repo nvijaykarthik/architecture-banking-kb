@@ -1,174 +1,156 @@
-# [C3] Global regulation landscape (US SEC, EU CSDR / EMIR, UK, Asia) — DETAIL
+# [C3] Global custody regulation — DETAIL
 
 > **Category:** C3 Regulatory, Risk & Compliance · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳
 > **Companion brief:** `briefs/C3-01-global-regulation.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An architect or trainee who needs to identify which regulatory obligations attach to a custody service and how to reflect them in system design.
 
----
+## 1. Definition
 
-## 1. Precise definition
-Global custody regulation is the overlay of sovereign securities-laws frameworks that govern who may hold, process, and transfer client assets across jurisdictions. It is not a single treaty; it is a patchwork of SEC rules (US), EMCA/CSDR/ESMA directives (EU), FCA conduct (UK), and local issuer-specific rules (Asia-Pacific MTF/OTF regimes). The architect must treat jurisdiction as the primary dimension of the custody reference architecture.
+Global custody regulation is not one unified body of law. It is the set of rules that may apply to a service based on the legal entity providing it, the firm’s permissions, the client and asset, the market, and the location of relevant activity. The same bank group may have different obligations across entities and countries.
 
-## 2. Why it exists
-Pre-2010, custody operated in a "buyer-beware" legal environment: client assets could be commingled, trust-structures were opaque, and cross-border reconciliation took weeks. The 2008 Lehman collapse exposed $600+ billion in unregistered claims and $100+ billion in exposures tied to weak segregation and unclear legal ownership. Regulators responded with:
+## 2. Why it matters
 
-- **EU CSDR** (central securities depositories): legal ownership must be explicit in depository records.
-- **EU EMIR**: trade reporting and collateral eligibility standards for OTC derivatives.
-- **SEC Rule 15c3-3**: reserve formula requiring 140% of debits offset by collateral.
-- **UK FCA SYSC**: similar client-asset segregation, enforced by the Senior Managers & Certification Regime (SMCR).
+Custody services rely on records, providers, market infrastructure, and legal arrangements across borders. If the bank does not identify which entity holds or controls an asset, which local rules apply, or where records must be kept, it may design the wrong account structure, client disclosure, control, or report. A global technology platform can support local variations, but cannot replace the legal analysis that determines those variations.
 
-Without this patchwork, the bank faces:
-- **Legal uncertainty**: client assets may be reachable by local bankruptcy trustees.
-- **Operational fragmentation**: each jurisdiction requires a separate ledger, account structure, and legal entity.
-- **Regulatory duplication**: same data collected thrice (local, LOU, home regulator).
+## 3. Core concepts
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| **CSDR** | EU regulation on central securities depositories: mandates legal ownership clarity, settlement discipline (T+1), and issuer obligations. |
-| **EMIR** | EU regulation on OTC derivatives and repo: reporting to trade repositories, clearing mandates, and margin requirements. |
-| **MiFID II** | EU directive on markets and financial instruments: transaction reporting, best execution, research unbundling (Article 28). |
-| **SEC Rule 15c3-3** | US broker-dealer reserve formula: credits (e.g., collateral held) must exceed debits (customer debits, failed settlement, uncollected income) on a daily basis. |
-| **FATF-9** | FATF Recommendation 9: wire transfer / VAS provider obligations, now applied to crypto and custody. |
-| **DORA** | EU regulation on digital operational resilience: ICT risk management, testing, incident reporting for all credit institutions and investment firms. |
-| **G-SIB** | Global Systemically Important Bank: subject to higher loss-absorbency and operational-resilience standards (EU). |
-| **LOU** | Letter of Understanding: bilateral agreement between custodian and CSD, defining account structure, rights, and obligations. |
+| Term | Meaning |
+|---|---|
+| Legal entity | The specific company that contracts with the client or performs a regulated service. |
+| Permission / authorisation | Approval to carry out defined activities in a jurisdiction, subject to conditions. |
+| Client-asset rule | A requirement concerning how client cash or securities are held, recorded, reconciled, or used. |
+| Market infrastructure | A system or institution such as a CSD, securities settlement system, CCP, or trade repository. |
+| Applicability analysis | A documented assessment of whether a requirement applies to an entity, service, client, asset, or market. |
+| Rule inventory | A controlled mapping from applicable obligations to accountable owners, controls, systems, and evidence. |
+| Third-party oversight | Due diligence and monitoring of firms that perform services or hold assets on the bank’s behalf. |
 
-## 4. How it works
-### 4.1 Regulatory surface area
-Each asset class and operational function sits at the intersection of 2–4 regimes:
+## 4. How to map the regulatory surface
 
-| Function | Primary regulator | Secondary |
-|----------|-------------------|-----------|
-| Client asset segregation | SEC (US), FCA (UK), BaFin (DE) | CSDR, EMIR |
-| Trade settlement | CCP (ESMA) | CSD, MiFID II |
-| Reporting | TR (EMIR / MAR) | SEC, local |
-| ICT resilience | DORA | LOU terms, SIPC |
-| Sanctions / AML | OFAC, FCA | FATF, US Treasury |
+1. Describe the service in operational terms: who receives assets, records positions, transmits instructions, processes events, and reports to clients.
+2. Identify the contracting and servicing legal entities, their permissions, branches, and locations.
+3. Identify client type, asset class, account structure, market, and any third-party or market-infrastructure providers.
+4. Ask legal and compliance teams to identify applicable laws, rules, guidance, contracts, and local interpretations.
+5. Translate each obligation into an owner, control, system requirement, record, test, or reporting process.
+6. Track effective dates and change events; reassess when an entity, service, product, or market changes.
+7. Retain evidence that the control operated and that exceptions were reviewed.
 
-### 4.2 Legal ownership vs beneficial ownership
-- **Legal ownership**: the name on the CSD account; the entity that can direct the CSD (CSDR legal-ownership rule).
-- **Beneficial ownership**: the client whose funds/assets generated the claim; enforced by segregation agreements and fiduciary duties.
-
-### 4.3 The jurisdictional layer
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    C1[Client]:::core --> C2[Bank (Custodian)]:::critical
-    C2 --> C3[CSD (Legal title)]:::critical
-    C2 --> C4[CCP (Margin)]:::core
-    C2 --> C5[Local CSD (Cross-border)]:::context
-    C5 -.-> C3
-```
-
-### 4.4 Reporting pipelines
 ```mermaid
 flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    A[Trade]:::ok --> B[Bilateral / CCP Settle]:::risk
-    B --> C[ICT-risk check]:::ok
-    C --> D[Local Regulator]:::money
-    C --> E[Home Regulator]:::money
+    Service[Service and activity] --> Entity[Legal entity and permissions]
+    Client[Client type] --> Scope[Applicability assessment]
+    Asset[Asset and account model] --> Scope
+    Market[Market and providers] --> Scope
+    Entity --> Scope
+    Scope --> Obligation[Applicable obligations]
+    Obligation --> Control[Control and accountable owner]
+    Control --> Evidence[Records, tests, reports, and audit evidence]
 ```
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| **Direct CSD account** | Large, sophisticated clients; cross-border; DVP needed | Small clients; cost‐constrained | Legal clarity vs cost |
-| **Omnibus / nominee** | Retail aggregation; multi-currency | Regulatory scrutiny; segregation risk | Scale vs legal ownership transparency |
-| **UK-centric stack (BaFin, DE-CSD, Clearstream)** | Euro‐denominated activity | Complex non-Euro, US pivot | Efficiency vs multi-currency agility |
-| **US-centric stack (DTCC, Fedwire, FINRA Rule 15c3-3)** | US equities, institutional | EU / global expansion | Regulatory familiarity vs global compliance burden |
+### Illustrative rule families
 
-## 6. Relationships to sibling topics
-- **C3-02 Client asset rules:** CSDR's legal-ownership and settlement-discipline rules are the *operational enforcement* of this landscape.
-- **C7-02 Strong control:** separation of duties and reconciliation are the *internal control layer* that maps onto regulatory requirements.
-- **C4-06 Reconciliation:** jurisdiction-specific record formats (CREST, Clearstream, Euroclear) feed reconciliation engines.
-- **C8-01 Reference architecture:** the layered diagram above is the reference architecture for custody across jurisdictions.
+| Area | Example framework | Design question |
+|---|---|---|
+| Broker-dealer customer protection | US Exchange Act Rule 15c3-3 | Is the entity a carrying broker-dealer holding customer cash or securities, and which possession, control, and reserve duties apply? |
+| Investment services and client asset information | EU MiFID framework and implementing rules | What information must the firm provide when it holds client instruments directly or through a third party? |
+| Fund depositary | EU UCITS and AIFMD frameworks | Which safekeeping, ownership-verification, oversight, and delegation duties apply to the fund and depositary? |
+| Central securities depositories and settlement discipline | EU CSDR and local CSD laws | Which infrastructure and settlement requirements apply to the CSD, participant, and relevant transactions? |
+| Derivatives | EU EMIR and other local derivatives rules | Which clearing, reporting, margin, and risk-mitigation obligations apply to the entity and transaction? |
+| Digital operational resilience | EU DORA and other local ICT requirements | Which ICT risk, incident, testing, and third-party controls apply to the financial entity? |
+| Financial crime | National AML, sanctions, and reporting rules | What customer, transaction, screening, and escalation duties apply to this service? |
 
-## 7. Banking / financial-services context 💳
-A European custody bank like **BNP Paribas Securities Services** must maintain:
-- **5 legal entities** across EU (DE, FR, NL acc. to CSDR).
-- **3 trade repositories** (EMIR, MAR, US SDR) for cross-border reporting.
-- **DORA compliance** for a 24/7 settlement platform covering 30+ CSDs.
+These are examples, not a universal checklist. A rule may apply to one activity or entity but not another. A CSD is not the same as a CCP, and a custodian is not automatically the regulated party responsible for every infrastructure obligation.
 
-**Real-world failure:** The 2014 Lloyd's of London cyber-attack delayed Lloyd's of France settlement for 48 hours, triggering a €23M fine from ESMA for failing DORA incident-reporting deadlines. A custody bank with a similar contraction in its CSD-link would face:
-1. **Regulatory fine** (DORA, Article 15).
-2. **Liquidity seize** (T+1 obligation vs delayed delivery).
-3. **Reputational hit** (failed settlement = lost client trust).
+## 5. Architecture options and trade-offs
 
-## 8. Reference architecture / worked example
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-    Client:::service --> API[API Gateway]:::service
-    API --> FCA[FCA Report]:::service
-    API --> EMIR[EMIR Report]:::service
-    API --> SEC[SEC Report]:::service
-    API --> DORA[DORA Log]:::boundary
-    EMIR --> TR[(Trade Repository)]:::data
-    SEC --> SDR[(SEC SDR)]:::data
-```
+| Design | Benefit | Concern |
+|---|---|---|
+| One global process and data model with local parameters | Reuse and consistent oversight | Local differences may be oversimplified |
+| Separate local systems and processes | Clear local tailoring | Duplication, fragmented reporting, and difficult group oversight |
+| Shared platform with jurisdiction-specific controls | Common technical base with local policy | Requires strong configuration governance and rule ownership |
 
-**ADR-01: Jurisdictional Reporting Proxy Pattern**
-- **Status:** Proposed
-- **Context:** We operate in US, EU, UK, and Asia. Each regulator demands a 24-hour data cutoff, yet the internal UTC pipeline is T+0.
-- **Decision:** Centralize a *jurisdictional reporting proxy* that maps internal event taxonomy to regulator-specific schemas.
-- **Consequence (positive):** One pipeline, 4 feeds; DRY, auditable.
-- **Consequence (negative):** Single point of schema failure; requires a 3-region active/active fallback.
+The right pattern depends on legal structure and operational needs. Do not assume every jurisdiction requires a separate ledger or that one global ledger is always permitted.
 
-## 9. Maturity & adoption signals
-- **Adopt when:** Go-live >2 CSDs, $>5bn AUM, and any resp. entity in MiFID II scope.
-- **Anti-signals:** Still using paper LOU; no consolidated regulatory-reporting view; SOC2 only, not DORA.
-- **Common failure modes:**
-  1. **Schema drift**: internal taxonomy diverges from regulator schema after a rule change.
-  2. **Cut-off mismatch**: internal UTC times ≠ local regulator cut-offs (e.g., London FX close vs Tokyo reporting deadline).
-  3. **Data lineage gaps**: no audit trail from CSD record to trade input.
+## 6. Related topics
 
-## 10. Common confusions
-| Often confused | Real distinction |
-|----------------|------------------|
-| EMIR vs CSDR | EMIR covers OTC derivatives and reporting; CSDR covers CSD legal-ownership, settlement discipline, and issuer obligations. |
-| MiFID II vs MiFIR | MiFID II is a Directive (legal framework); MiFIR is a Regulation (transaction reporting details). |
-| DORA vs NIS2 | DORA is financial-sector-specific ICT resilience; NIS2 is broader EU critical-infrastructure. FIs must comply with both where in scope. |
+- **Client-asset rules:** Detailed safeguarding and use requirements for specific services.
+- **Global regulation landscape:** This document maps scope; other topics explain particular rule families.
+- **Compliance reporting:** Converts reporting obligations into data and operational flows.
+- **Sub-custodian network:** Adds third-party, market, and jurisdiction dependencies.
+- **DORA and business continuity:** Covers a specific resilience framework and related operational controls.
 
-## 11. Tools & standards
-- **Frameworks:** DORA Article 12 (ICT risk management), ESMA Guidelines on LOU terms, SEC Rule 15c3-3 reserve formula.
-- **Common tooling:** SWIFT gpi, T+1 bridge, TR nonce management, DORA incident-reporting templates, Archi for jurisdiction mapping.
-- **Mandatory reading:** "EU Regulation 909/2014 (CSDR)", "EMIR 600/2014", "SEC Concept Release on Regulation S-T".
+## 7. Banking context and sources
 
-## 12. ADR template
+Use current primary sources and local legal analysis. Examples:
+
+- US SEC material describes Rule 15c3-3 as a customer-protection rule for broker-dealers that carry customer cash and securities, including possession or control of fully paid and excess margin securities and reserve requirements. See the [SEC compliance guide](https://www.sec.gov/about/divisions-offices/division-trading-markets/division-trading-markets-compliance-guides/guide-broker-dealer-registration) and [SEC final rule materials](https://www.sec.gov/files/rules/final/2024/34-102022.pdf).
+- The [EU UCITS Directive, Article 22](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009L0065-20260416) describes depositary safekeeping and ownership-verification duties for fund assets.
+- The [EU MiFID delegated rules, Article 49](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02017R0565-20220802) address client information about safeguarding instruments and funds, including third-party and omnibus arrangements.
+- The [CPMI-IOSCO Principles for Financial Market Infrastructures](https://www.bis.org/committees/cpmi/pfmi/overview) are international standards for financial market infrastructures; they are not a substitute for local law.
+
+Regulatory texts change and may be amended or interpreted. Track the source date, effective date, and scope used in the design decision.
+
+## 8. Worked example
+
+**Scenario:** A bank group offers custody to a fund through an EU depositary entity and uses a local sub-custodian for one market.
+
+**Analysis:** Identify the contracting depositary and delegated provider; map fund type, asset, country, and account structure; obtain legal analysis of safekeeping, segregation, delegation, and client reporting duties; then assign controls for records, reconciliation, provider oversight, and escalation. The bank can use shared technology while preserving entity-specific permissions, workflows, and evidence.
+
+**Decision record:**
+
 ```markdown
-# ADR-01: Jurisdictional Reporting Proxy Pattern
+# ADR-REG-01: Regulatory obligation mapping for delegated custody
 ## Status
 Proposed
 ## Context
-We operate in US, EU, UK, and Asia. Each regulator demands a 24-hour data cutoff, yet the internal UTC pipeline is T+0.
+The service uses an EU depositary and a local provider in another market.
 ## Decision
-Centralize a jurisdictional reporting proxy mapping internal event taxonomy to regulator-specific schemas.
+Maintain an obligation-to-control map by legal entity, service, asset, and jurisdiction. Legal and compliance approve applicability; business control owners evidence operation.
 ## Consequences
-- Positive: One pipeline, 4 feeds; DRY, auditable.
-- Negative: Single point of schema failure; 3-region active/active fallback required.
+- Shared systems can be reused with controlled local configuration.
+- Rule changes require assigned owners and effective-date monitoring.
+- Provider oversight evidence must be available to the depositary.
 ## Alternatives considered
-1. Separate pipelines per regulator (anti-pattern: 4x ops, drift).
-2. Outsource to third-party reporting hub (cost vs control).
+1. Treat provider controls as sufficient; rejected because the bank retains oversight duties.
+2. Build an entirely separate platform for each jurisdiction; rejected unless legal or operational requirements demand it.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** definitions of CSDR, EMIR, DORA in under 2 minutes.
-2. **Model:** draw the jurisdiction-layer diagram from scratch, labeling all 4 major regulators and 3 CSDs.
-3. **ADR:** write ADR-01 for the proxy pattern.
-4. **Defend:** explain to a CRO why "we just have one compliance team" fails under DORA.
+## 9. Adoption signals
+
+- **Ready:** Legal entities, permissions, service scope, applicable obligations, accountable owners, and evidence sources are documented.
+- **Not ready:** A global product is approved without local applicability review, or a rule is mapped to a system control without a clear owner.
+- **Common failures:** Treating a directive as a directly applicable regulation without checking implementation, assuming regional rules are identical, and citing outdated summaries instead of current primary sources.
+
+## 10. Common misunderstandings
+
+| Misunderstanding | Correct explanation |
+|---|---|
+| “Custody has one global regulator.” | Oversight depends on the activity, entity, asset, and jurisdiction. |
+| “CSDR says every client’s legal owner must appear in a CSD record.” | CSDR governs CSDs and settlement; it does not create one universal client ownership model. |
+| “EMIR is the repo and settlement rulebook.” | EMIR addresses derivatives obligations; applicability depends on product and entity. |
+| “A shared global system means one legal account structure.” | Technology reuse does not determine legal ownership or permitted account structures. |
+| “A standard or regulator guidance replaces local legal advice.” | It informs analysis but may not answer the specific facts or national implementation. |
+
+## 11. Tools and standards
+
+Use a controlled obligations inventory, legal-entity and service catalogue, regulatory change process, control library, evidence repository, and reporting lineage. Standards such as CPMI-IOSCO PFMI inform FMI design and oversight but do not replace statutory obligations.
+
+## 12. Decision checklist
+
+Record the activity, client and asset, legal entity, location, permissions, third parties, applicable primary sources, accountable control owners, evidence, effective dates, reporting, and change triggers.
+
+## 13. Practice
+
+1. Map one custody activity to its legal entity, market, and primary rules.
+2. Explain why a global architecture still needs local applicability analysis.
+3. Distinguish CSD, CCP, custodian, and regulator roles.
+4. Trace one obligation from legal source to system control and audit evidence.
 
 ## Summary
-Custody regulation is a **jurisdiction-first, function-second** problem. The architecture must treat every CSD account, every trade repository feed, and every conflict-of-law scenario as a first-class design concern. A bank that treats compliance as an afterthought will find itself in the next named fine cycle.
+
+Custody regulation is determined by the actual entity, service, client, asset, and market. A strong architecture maps current obligations to accountable controls and evidence without treating one jurisdiction’s rules as universal. Keep legal analysis, technical implementation, and operational proof connected and versioned.
 
 ---
-*Last updated: 2026-09-16*
-*One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.*
+
+**Status:** ☐ Not started · ☐ In progress · ✅ Covered
+*Last updated: 2026-11-30*

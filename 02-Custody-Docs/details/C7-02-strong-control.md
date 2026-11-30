@@ -1,185 +1,137 @@
-# C7-02 Strong Control — DETAIL
-> **Category:** C7 — Risks & Controls · **Difficulty:** ●/◑/○/◔ · **Banking-relevant:** yes / 💳
+# C7-02 Strong controls — DETAIL
+
+> **Category:** C7 — Risk & Control
 > **Companion brief:** `briefs/C7-02-strong-control.md`
->
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Audience:** Readers who need to understand how controls work in custody operations.
 
----
+## 1. What a control is
 
-## 1. Precise definition
-A strong control is a control activity that ensures no single individual (or single automated process without compensating controls) can both authorize, execute, and verify a material transaction or system change without an independent cross-check. In banking, this principle is formalized by the Basel Committee’s "Principle 5" (effective risk-management assurance function) and by SOX 404 (management’s report on internal control over financial reporting).
+A control is a step, rule, or system feature intended to reduce a risk. It may prevent an unwanted action, detect it after it happens, or help the organization recover. Examples include checking authority before releasing an instruction, comparing two records, limiting system access, and reviewing unusual activity.
 
-The three independent dimensions are:
-1. **Design independence:** The control owner (e.g., Head of Controls / CRO) defines the control rules; the business owner defines the transaction logic.
-2. **Execution independence:** The control is executed by a function separate from the transaction originators (e.g., Operations, Front Office, or a dedicated Control Unit).
-3. **Verification independence:** The control’s output is verified by an entity that does not hold the process keys (e.g., Internal Audit, External Auditor, Compliance, or Continuous Monitoring engine).
+“Strong control” is not one universal legal term with one required three-part formula. The right design depends on the risk, process, assets involved, and applicable rules. A sensible control is clear, proportionate, assigned to an owner, and supported by evidence.
 
-## 2. Why it exists (the problem it solves)
-The 2008 Global Financial Crisis and subsequent crises (Lehman, Archegos, Wirecard, Celsius) exposed the same failure mode: a single department—often a front-office trading desk or a global custody operations unit—could both originate an instruction, approve it, and settle it without independent review. The result was:
-- Material misstatements (Lehman’s Repo 105 transactions).
-- Unrecorded fraud (Wirecard’s 1.5B EUR phantom sales).
-- Operational losses from override bypasses (London Whale 8-billion-dollar loss).
+## 2. Why controls matter in custody
 
-Weak controls are not just a design flaw; they are a governance symptom. The Basel Committee’s 2013 "Principles for effective risk data aggregation" and the upcoming DORA (EU Regulation 2022/2554) explicitly require that critical ICT processes and outsourcing controls be executed and verified independently.
+Custody depends on accurate records and authorized instructions. A control may help protect against:
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| Segregation of duties (SoD) | A policy mechanism that prevents a single individual from having conflicting authorization, custody, and verification authority over a transaction. |
-| Dual control | Two or more authorized individuals must simultaneously act for a critical operation to be completed. |
-| Control self-assessment (CSA) | A technique where process owners evaluate the design and operating effectiveness of controls they own, with independent oversight. |
-| Control deficiency | A statement of description, cause, or effect when a control is not operating as designed or cannot be supported by evidence. |
-| Compensating control | An alternative control that reduces the risk to an acceptable level when a primary control is missing or ineffective. |
-| Control environment | The tone at the top, ethics, and competence that dictates whether controls are taken seriously. |
+- an instruction submitted by someone without authority;
+- an incorrect or duplicate payment or settlement instruction;
+- an unauthorized change to a client or account record;
+- a missed exception or unreconciled difference;
+- misuse of privileged system access; or
+- a failure to investigate and escalate a problem.
 
-## 4. How it works (architecture / mechanism)
-A bank’s control architecture has four zones:
-- **Zone 1 — Origin:** Business lines originate transactions / trades / model outputs.
-- **Zone 2 — Execution:** Operations / Trading Support executes the transaction.
-- **Zone 3 — Validation:** Independent validators (Control Unit, Compliance, or Internal Audit) verify adherence.
-- **Zone 4 — Escalation:** Issues are escalated to the Chief Risk Officer, CRO Office, or Board Risk Committee.
+Controls reduce risk; they do not eliminate it. People can make mistakes, systems can fail, and controls can be bypassed or poorly designed.
 
-The control is strong when there is no single-point-of-failure across these zones. In digital banking, "strong" means automated: API-level SoD rules (e.g., one user cannot approve their own A2A transfer), cryptographic dual-signature wallets, and continuous monitoring dashboards that flag "same-person-initiated-and-approved" events in real time.
+## 3. Common control types
 
-### 4.1 Diagrams
+| Type | Plain-language meaning | Example |
+|---|---|---|
+| Preventive | Tries to stop a problem before it happens | A system blocks release when required approval is missing. |
+| Detective | Tries to find a problem that has happened | A daily comparison highlights unmatched positions. |
+| Corrective | Helps fix a problem and limit its effects | A documented process suspends processing and corrects a confirmed error. |
+| Manual | A person performs or reviews the check | An authorized reviewer checks a high-risk instruction. |
+| Automated | A system applies the check | Access rules prevent a user from approving their own request. |
 
-**Diagram A — Core structure** (highlight load-bearing parts = amber, supporting = grey):
+One control may have more than one characteristic. An automated rule can prevent some errors and generate an alert for others.
+
+## 4. Separation of duties and dual control
+
+**Separation of duties** means dividing important responsibilities so that one person does not have unchecked control over a risky process. The split might be between requesting and approving an action, changing data and reviewing the change, or processing and reconciling a transaction.
+
+**Dual control** means that two authorized people must take part in a defined action. For example, policy may require two approvals before releasing a high-risk payment or changing sensitive settlement details.
+
+These ideas are related but not identical. Separation of duties is about how responsibilities are divided across a process. Dual control is a specific requirement for more than one person to participate in an action. Neither term means that exactly three different people must design, execute, and verify every control.
+
+Small teams may not be able to separate every task. In that case, the organization should identify the risk and define a suitable compensating check, such as prompt independent review, restricted access, or a second-person reconciliation. The choice should follow policy and risk assessment, not an assumed universal rule.
+
+## 5. A simple control lifecycle
+
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Business[Business / Front Office]:::context --> Operator[Execution / Ops]:::core
-    Operator --> Validator[Independent Validation]:::critical
-    Validator -.->|Cannot modify'| Operator
-    Validator --> Report[Control Exception Report]:::core
+flowchart TD
+    A[Identify a risk] --> B[Choose a check]
+    B --> C[Assign owner and define evidence]
+    C --> D[Run the process]
+    D --> E{Did the check pass?}
+    E -->|Yes| F[Continue and retain evidence]
+    E -->|No| G[Hold or contain the issue]
+    G --> H[Investigate, correct, and escalate if needed]
+    H --> I[Review whether the control should change]
+    I --> B
 ```
 
-**Diagram B — Lifecycle / flow** (highlight decision points = green, failures = red, money = gold):
-```mermaid
-flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    Start[Transaction Originated]:::ok --> Execute[Execution]:::core
-    Execute --> Check{Control Check Passed?}:::ok
-    Check -->|Yes| Post[Post / Settle]:::ok
-    Check -->|No| Rework[Rework / Escalate]:::risk
-    Rework --> Verify[Independent Review]:::risk
-    Verify --> Decide{Escalate?}:::ok
-    Decide -->|No'| Resume[Resume' with Compensating Control]:::ok
-    Decide -->|Yes'| Escalate[Escalate to CIO / CRO]:::risk --> Close[Close or Revert]:::money
-```
+For a control to be usable, staff should know what triggers it, who performs it, what counts as a pass or failure, where the evidence is stored, and who handles exceptions.
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| Manual SoD + dual control | High-value, low-frequency transactions (e.g., wire >5M EUR) | High-volume daily operations | Assurance vs throughput |
-| Automated SoD at API / IAM level | High-volume JSON / REST traffic (e.g., card fraud) | Complex front-office workflows with ad-hoc overrides | Speed vs flexibility |
-| Continuous monitoring + exception reporting | Real-time settlement / payment rails (TCH, FedWire) | Batch-oriented trade reconciliation | Latency vs completeness |
-| Outsourced + customer-side verification (SPOC) | Cloud / SaaS dependencies (DORA) | Core-critical processes (CPR, SWIFT) | Cost vs control existence |
+## 6. Example: changing settlement instructions
 
-## 6. Relationships to sibling topics
-- **Risk appetite:** Strong controls are the *mechanism* by which the enterprise enforces its risk appetite; without them, the appetite is a statement of intent.
-- **Control testing:** The control is strong by design; testing (walkthroughs, DoE) measures whether it is *effective*.
-- **IT general controls (ITGC):** A subset of strong controls focused on the infrastructure layer (access management, change management, system operations).
-- **Governance, risk, and compliance (GRC):** The platform that tracks SoD matrices, control deficiencies, and control owners.
+Suppose a client asks the bank to change settlement details. A risk-based process could:
 
-## 7. Banking / financial-services context 💳
-Under the Sarbanes-Oxley Act (SOX 404) and the OCC / Fed joint guidance on internal controls (SR 11-7, OCC 2011-12), a material weakness in internal controls over financial reporting (ICFR) can trigger SEC enforcement, delisting risk, and forced board restructuring. A "strong" control is not a luxury; it is a legal requirement for a U.S. bank that reports under Section 13(a) or 15(d).
+1. Confirm that the request came through an accepted channel and from an authorized contact.
+2. Validate required fields and check for inconsistencies.
+3. Require an appropriately authorized reviewer for the change, according to policy.
+4. Record who requested, entered, and approved the change, along with timestamps and the before-and-after values.
+5. Send a confirmation or alert through an approved channel.
+6. Route failed checks or unusual requests to a named team for investigation.
 
-Under DORA (effective 2025), a critical ICT risk scenario—such as a attack on the bank’s payment-card tokenization service—requires independent testing of the controls entity, independent monitoring, and independent incident reporting to the authority. The "strong control" triad is embedded in DORA Article 10 (critical ICT risk mitigation) and Article 22 (critical ICT third-party risk management).
+This is an illustrative design, not a mandatory checklist for every institution. The required steps vary by market, client agreement, risk rating, and local rules.
 
-A real-world consequence: In 2022, the SEC identified a material weakness at a large U.S. regional bank because the same individuals had both prepared and approved journal entries to the cash account. The SEC concluded the control was "not designed effectively" because the design owner and the execution owner were the same role. This led to a 20 million USD enforcement action and a board committee review.
+## 7. How to judge whether a control is working
 
-## 8. Reference architecture / worked example
-Problem: A European investment bank must upgrade its credit-risk model governance to satisfy the European Banking Authority’s stress-testing framework and to meet EBA Guidelines on credit-risk assessment systems.
+Ask practical questions:
 
-Decision: The bank implements a "model risk management" control framework based on the OCC / BCBS 2011 (SS 2). The key strong control is that model developers (design) cannot sign off on model validation reports (verification), and both must be reviewed by an independent risk-quant team before market deployment.
+- Is the risk the control addresses clearly described?
+- Does the control cover the relevant accounts, systems, locations, and transaction types?
+- Are responsibilities and approval limits understood?
+- Can a person bypass the control, and if so, is the bypass limited, logged, and reviewed?
+- Does the evidence show that the check happened, rather than only that a policy exists?
+- Are failed checks resolved promptly and consistently?
+- Does a reviewer periodically examine whether the control still fits the process?
 
-ADR-008: Model Risk Management Strong Controls for Credit Risk
-- **Status:** Accepted
-- **Context:** EBA requires independent validation of IRB credit models under Article 134 of CRR.
-- **Decision:** Institute a 3-tier control: a) Model design by quant team; b) Independent validation by a separate risk-quant unit; c) Independent sign-off by the CRO before production release.
-- **Consequences:**
-  - Positive: EBA-consistent validation; reduced model-risk capital.
-  - Negative: Slower time-to-market for new models; need for two quant teams.
-  - Mitigate: Shared-read model repository with mandatory peer review.
-- **Alternatives considered:**
-  1. Self-validation by the same quant team → rejected; EBA explicitly forbids.
-  2. Buy a pre-certified vendor model → vendor model still needs independent validation per EBA.
-  3. Roll a model into the group model pool → requires independent group validation.
+Testing may include reviewing records, observing the process, checking system settings, or replaying a sample transaction. The appropriate method and frequency depend on risk and the organization’s assurance plan.
 
-### 8.1 Reference diagram
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray:5
-    Developer[Model Developer]:::boundary --> Model[Model Artifact]:::data
-    Model --> Validator[Independent Validator]:::service
-    Validator -.->|Cannot modify'| Model
-    Validator --> Sign[CRO Sign-off]:::service
-    Sign --> Deploy[Production Deploy]:::service
-    Deploy --> Monitor[Continuous Monitoring]:::service
-    Monitor -.->|Override alert'| Sign
-```
+## 8. Common failure patterns
 
-## 9. Maturity & adoption signals
-- **Adopt when:** You have more than 100 unique risk events per month and at least one material weakness in the last two audits.
-- **Anti-signals (don't adopt yet):** You have not mapped roles to SoD rules in any system; your compensating controls are hand-wavy narratives.
-- **Common failure modes:**
-  1. **SoD matrix drift:** Users create ad-hoc roles that bypass the matrix; enforce via IAM (Okta / Azure AD) conditional access.
-  2. **Dual control fatigue:** Teams disable double-signatures for speed; enforce time-boxed emergency overrides with automatic escalation.
-  3. **Automation-only false sense of security:** An automated SoD rule breaks; no human backup means uncontrolled risk.
+- **Shared accounts:** It becomes difficult to tell who performed an action.
+- **Overbroad access:** Users can change or approve more than their role requires.
+- **Routine overrides:** Staff bypass a control so often that the exception becomes the real process.
+- **Weak evidence:** A check may have happened, but the organization cannot show when or how.
+- **Unowned exceptions:** Alerts are generated without a clear team responsible for resolving them.
+- **Stale procedures:** The process changes but the control description and training do not.
+- **False assurance from automation:** A system rule is assumed to work without checking configuration, changes, failures, or access to override it.
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|------------------|
-| Strong control vs effective control | Strong = design/execution/ver-sification independence; effective = measured by DoE testing. |
-| SoD vs dual control | SoD is a policy matrix (role-level); dual control is an operational event (two people at once). |
-| Control deficiency - misstatement | Deficiency is the *absence or weakness* of a control; misstatement is the *result* of that absence. |
+## 9. Practical design checklist
 
-## 11. Tools & standards to know
-- **Frameworks / IR-2 / NINE:** SOX 404, Basel Committee Principle 5, BCBS 2011 (Credit Risk), DORA (EU) Articles 10, 22, 28, 33, 41.
-- **Common tooling:** SAP GRC (SoD), Oracle GRC, Control Shell, BlackLine (journal controls), Okta / Azure AD (IAM), Splunk / Elastic (continuous monitoring), Jira Service Management (defect tracking).
-- **Mandatory reading:** "Internal Control: SOX is Just the Beginning" (Bowers & Miller, 4th ed.); OCC SR 11-7; DORA Final Article 93 Delegated Act.
+Before introducing or changing a control, document:
 
-## 12. ADR template (ready to fill in)
-```markdown
-# ADR-008: Model Risk Management Strong Controls for Credit Risk
-## Status
-Accepted
+1. The unwanted event or error it is meant to address.
+2. The step or system rule that reduces the risk.
+3. The owner and the people or systems that perform it.
+4. The expected evidence and where it is retained.
+5. What happens when the check fails or must be bypassed.
+6. How the organization will check that the control is still working.
+7. Any applicable internal policy, client commitment, or jurisdiction-specific requirement.
 
-## Context
-EBA requires independent validation of IRB credit models under Article 134 of CRR.
+## 10. Terms that are easy to confuse
 
-## Decision
-Institute a 3-tier control: a) Model design by quant team; b) Independent validation by a separate risk-quant unit; c) Independent sign-off by the CRO before production release.
+| Term | Meaning |
+|---|---|
+| Control design | How the control is intended to work. |
+| Control operation | Whether people or systems actually perform it. |
+| Control effectiveness | Whether the control, as designed and operated, adequately addresses the risk. |
+| Control evidence | Records that help demonstrate what was done and when. |
+| Control exception | A failed check, deviation, or case requiring follow-up. |
 
-## Consequences
-- Positive: EBA-consistent validation; reduced model-risk capital.
-- Negative: Slower time-to-market for new models; need for two quant teams.
-- Mitigate: Shared-read model repository with mandatory peer review.
+## 11. Further learning
 
-## Alternatives considered
-1. Self-validation by the same quant team -> rejected; EBA explicitly forbids.
-2. Buy a pre-certified vendor model -> vendor model still needs independent validation per EBA.
-3. Roll a model into the group model pool -> requires independent group validation.
-```
+Start with the relevant institution’s control policy and process documentation. For formal requirements, consult the current rules and guidance that apply to the legal entity, activity, and jurisdiction. Frameworks such as COSO’s Internal Control—Integrated Framework can help organize thinking, but they do not replace local legal analysis or an organization’s own risk assessment.
 
-## 13. Practice — apply it
-1. **Recall:** define strong control in 2 min without notes.
-2. **Model:** produce an ArchiMate diagram showing the 3 independent control zones.
-3. **ADR:** write a decision doc applying the dual-control requirement to a new cloud-based trade-settlement workflow in §8.
-4. **Defend:** roleplay explaining the SoD matrix to a non-technical CIO who wants a "bypass for Agile."
+## 12. Practice
+
+Choose a custody process, such as releasing an instruction or reconciling a position. Describe one risk, one preventive or detective control, the evidence it leaves, and how an exception is handled. Then consider what could bypass the control and what additional check would be proportionate.
 
 ## Summary
-Strong controls are the non-negotiable architecture of a trustworthy bank. They exist because history shows that the person who builds a system, approves it, and reports on it will eventually find a way to exploit that convergence. The triad of design, execution, and verification independence is the regulatory floor in the U.S. and the EU. A bank that treats strong controls as a checkbox exercise rather than a redesign of the role-and-authorization layer will face material weaknesses, enforcement actions, and loss of license.
+
+A strong control is one that addresses a real risk, fits the process, has a clear owner, leaves useful evidence, and routes failures to someone who can act. Separation of duties and dual control are valuable tools, but their use should reflect the activity and its risk. A written policy alone does not show that a control works.
 
 ---
-**Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2025-09-16*
-
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ☐ Reviewed

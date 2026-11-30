@@ -1,200 +1,146 @@
-# C4-02 Smart custody platform — DETAIL
-> **Category:** Cx — Modernization · **Difficulty:** ●/◑/○/◔ : ◑ · **Banking-relevant:** yes / 💳
+# [C4] Custody platform modernization — DETAIL
+
+> **Category:** C4 Technology & Data · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳  
 > **Companion brief:** `briefs/C4-02-smart-custody-modernization.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An enterprise architect planning technology change across custody operations, controls, and client services.
 
----
+## 1. Definition
 
-## 1. Precise definition
-Smart custody is a digital-asset custody paradigm in which entitlements, movements, and corporate actions are represented as **live, queryable, machine-readable data** rather than batch-shipped, human-readable messages or nightly file extracts. Architecturally, it is characterized by:
+Custody platform modernization is the planned replacement, extension, or redesign of systems and interfaces that support custody services. It can include updating core records, adding APIs, introducing event processing, improving data quality, moving workloads, or changing the operating model. “Smart custody” is sometimes used as a broad label for these changes; it is not a single standard architecture or product category.
 
-- **API-first interfaces** (REST / GraphQL / FIX 5.0 / FIX 5.2 / OpenAPI 3.1).
-- **Event-driven, event-sourced cores** (immutable event logs = source of truth).
-- **SaaS middleware** (multi-tenant ISO 20022 / FIXP translation, routing, orchestration).
-- **Real-time entitlement** (computed on demand via graph traversal, not snapshot + inference).
-- **Semantic identifiers** (BYLD, DVC, enriched ISIN/CUSIP objects, not free text).
+## 2. Why it matters
 
-It is not merely "cloud-hosted legacy": it is a **data-product paradigm** where custody inbounds/outbounds behave like supply-chain events.
+Legacy systems may be difficult to change, expensive to maintain, or poorly connected to clients and providers. Modernization can improve service, resilience, data access, and delivery speed. It can also create migration, reconciliation, security, provider, and operational risks. Replacing batch with real-time processing is not automatically beneficial if market windows, controls, or business needs still support scheduled processing.
 
-## 2. Why it exists (the problem it solves)
-Legacy custody stacks are built on mainframe, batch processing, and file-based connectivity. They were designed when settlement T+2 was acceptable and regulatory reporting was monthly. The pain points driving smart custody include:
+## 3. Core concepts
 
-- **Speed-to-market:** vanilla ETFs and interim funds demand same-day or instant settlement.
-- **Regulatory velocity:** DORA, MiFID III, and CSD Regulation require granular, timely audit trails.
-- **Collateral optimization:** Collateral managers need real-time, multi-ISIN views of eligible and posted collateral to minimize haircuts.
-- **Cross-border fragmentation:** ICS connectivity + standard APIs reduce CSD-by-CSD integration effort.
-- **Data-science readiness:** machine-readable entitlement + collateral enables ML-driven liquidity forecasting.
+| Term | Meaning |
+|---|---|
+| API | A defined interface for a system to request data or an action from another system. |
+| Event-driven architecture | A design where systems publish and respond to business events. |
+| Event sourcing | A design that stores changes as events and derives current views from them. |
+| Batch processing | Processing a set of records together at scheduled times. |
+| Adapter | A component that translates between systems, message formats, or protocols. |
+| Strangler migration | Replacing parts of a legacy system gradually while routing selected work to new services. |
+| System of record | The system authoritative for a defined type of business record. Different records may have different authoritative systems. |
+| Parallel run | Operating old and new processes together to compare outputs before cutover. |
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| API-first | Interface contract defines platform capability up-front; backend implementation secondary. |
-| Event sourcing | Persistence of state as immutable, ordered events; current state materialized via projection. |
-| SaaS middleware | Multi-tenant cloud service that handles translation, validation, routing, identity mapping. |
-| Real-time entitlement | Entitlement calculated on query by traversing the event graph from security to client. |
-| BYLD | Bloomberg Yield Language DVC; a standardized, machine-readable description of a security's cash-flow attributes. |
-| DVC | Data Vendor Candidate / Digital-ID Concept; a semantic identifier beyond ISIN with lifecycle attributes. |
-| ELMTime | Electronic Legal Messaging time; the latency from instruction sent to settlement instruction accepted. |
-| Sub-second ELM | <1 second from instruction to CSD or ICS submission; a KPI for smart custody. |
-| Tokenized events | CSD-compatible instructions encoded in tokenized payloads to reduce message size and error rate. |
+## 4. How modernization works
 
-## 4. How it works (architecture / mechanism)
+1. **Identify the problem:** Use service outcomes, failure patterns, technology costs, and client needs rather than technology fashion.
+2. **Map the current state:** Identify applications, data owners, interfaces, manual steps, controls, providers, and critical cut-offs.
+3. **Define target outcomes:** Specify measurable goals such as fewer manual breaks, clearer data access, improved recovery, or safer change delivery.
+4. **Choose a migration pattern:** Replace, wrap, split, or retain capabilities based on risk and dependencies.
+5. **Set boundaries and records:** Define what the new component owns, which system remains authoritative, and how records are reconciled.
+6. **Build and test:** Validate business behavior, permissions, message semantics, performance, recovery, audit, and exception handling.
+7. **Migrate in stages:** Use controlled parallel runs, data validation, cutover criteria, and rollback plans.
+8. **Retire safely:** Decommission old components only after dependencies, retention, and recovery needs are resolved.
 
-### 4.1 Architectural stack
-1. **Client layer:** OMS / EMS / Treasury portal / mobile app.
-2. **API gateway:** rate-limiting, auth (OAuth 2.1 / FAPI), versioning, schema validation.
-3. **Event bus:** Kafka or event-streaming fabric; topic-per-event-type.
-4. **SaaS middleware:** ISO 20022 parser, FIX 5.0/5.2 normalizer, AFT bridge, CSD formatter.
-5. **Core event-sourced ledger:** append-only log of all entitlement changes; materialization stores.
-6. **Query / entitlement engine:** real-time graph traversal to resolve who owns what.
-7. **CSD / ICS sub-bridge:** outbound SETTX / SRI formatted messages.
-8. **Read-model / data lake:** downstream analytics, risk, and reporting.
-
-### 4.2 Data flow (example: repo collateral)
-1. Traded repo instruction arrives through FIX 5.0/Advisory API.
-2. Gateway validates schema and tokenizes payload.
-3. Event: `REPO_BORROW` is appended to the event log.
-4. Materialized view increments the collateral entitlement for security Y and client X.
-5. Entitlement engine confirms eligibility (haircut, ISIN master, CSD status).
-6. Settlement event emitted to CSD sub-bridge; Euroclear Aurora processes sub-second ELM.
-7. Confirmation and audit event returned to client layer.
-
-### 4.3 Governance
-- The API gateway is the new trust boundary: it must enforce JWT / mutual TLS, API version gates, and input sanitization to prevent event-log pollution.
-- Event schemas are versioned and backwards-compatible; schema registry gates CI/CD.
-- Regulatory audit trails are derived directly from the event log (WORM storage).
-
-### 4.4 Diagrams
-**Diagram A — Stack layers** (highlight critical data paths = amber, core compute = green, context glue = grey):
-```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    Client[Client OMS / EMS]:::context --> IGW[API Gateway]:::critical
-    IGW --> BUS[Event Bus / Kafka]:::core
-    BUS --> MW[SaaS Middleware]:::critical
-    BUS --> ES[Event-Sourced Core Ledger]:::core
-    MW --> BUS
-    ES --> ENT[Entitlement Graph Engine]:::core
-    ENT --> RAY[Real-Time Views (GraphQL / API)]:::critical
-    MW --> CSD[CSD / ICS Bridges]:::context
-    style IGW fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    style ES fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-```
-
-**Diagram B — Lifecycle / flow** (highlight success path = green, API fault = red, authority = gold):
 ```mermaid
 flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,color:#000
-    A[Post Trade Rest]:::ok --> B[Validate Gateway]:::ok
-    B -->|fail| F1[Auth / Schema Rejection]
-    B -->|pass| C[Emit Event]:::ok
-    C -->|fail| F2[Backpressure, Alert]
-    C --> D[Materialize Entitlement]:::ok
-    D -->|fail| F3[Retroactive Repair]
-    D --> E[Settle at CSD]:::money
-    E -->|fail| F4[Emergency Resolution]
-    E --> G[Confirm Client]:::ok
-    style B fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    Problem[Business problem and outcomes] --> Current[Map systems, data, and controls]
+    Current --> Target[Choose target and migration pattern]
+    Target --> Build[Build interfaces and controls]
+    Build --> Parallel[Parallel run and reconcile]
+    Parallel --> Cutover{Acceptance criteria met?}
+    Cutover -->|No| Repair[Resolve differences]
+    Repair --> Parallel
+    Cutover -->|Yes| Migrate[Controlled cutover]
+    Migrate --> Retire[Retire legacy when safe]
 ```
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| SaaS + best-of-breed | Faster integration than building ES ledger | Regulators require crown-jewel data on-prem | Time-to-market vs. data sovereignty |
-| Native SaaS suite (DTCC Spark, Euroclear Aurora) | Single-vendor stack avoids stitching risk | Vendor lock-in on pricing + release cadence | Control vs. product completeness |
-| Hybrid (on-prem core ledger + SaaS bus) | Core must stay governed by local regulator | Higher TCO and dual-stack maintenance | Compliance vs. agility |
-| Apache Kafka self-managed | Full control over event log | Heavy ops burden; must own schema registry | Operability vs. flexibility |
-| Serverless / FaaS for event handlers | Bursty, low-throughput functions (e.g. onboarding) | Not ideal for high-volume entitlement projection | Cost vs. deterministic latency |
+### Technology patterns
 
-## 6. Relationships to sibling topics
-- **C4-01 (Platform landscape):** smart custody is the modern evolution of the traditional three-tier stack; same actors, different technology.
-- **C4-03 (Core data model):** event-sourced core means the data model is an append-only log of state changes; snapshots are derived, not primary.
-- **C4-04 (Reference data):** semantic identifiers (BYLD, DVC) require master-data governance; smart custody cannot exist with free-text naming.
-- **C2-10 (Collateral management):** real-time View = precondition for smart collateral reuse; without it, collateral is batch-reconciled and underutilized.
-- **C3-06 (DORA / business continuity):** event-sourced cores are resilient (event log replay), but the API gateway is a single point of failure — resilience must be active-active.
+- **APIs:** Support controlled queries or instructions; require identity, permission, audit, and clear error behavior.
+- **Events:** Provide timely notifications; consumers need replay or reconciliation because events can be delayed or duplicated.
+- **Batch and files:** Remain useful for high-volume exchanges or established market processes; control timing and file completeness.
+- **Event-sourced records:** May support traceability and derived views but require careful event versioning, correction, replay, and retention design.
+- **Hybrid architecture:** Often combines legacy core functions with new interfaces and processing services during migration.
 
-## 7. Banking / financial-services context 💳
-An institutional custody bank evaluates a €3Tnl book:
+## 5. Migration options and trade-offs
 
-- **Crux:** real-time entitlement would reduce withheld-tax reconciliation errors for EU mutual funds from T+23 to T+0, saving ~$40M/year in tax-loss carryforward corrections.
-- **Regulation:** DORA Annex IV mandates 4-hour incident reporting; an event-sourced audit log with automated anomaly detection is a strong DORA compliance lever.
-- **Failure consequence:** a legacy settlement fail in T+2 caused a $15M penalty + regulatory censure because the core engine could not write an automatic reversal.
-- **Trade-off:** SaaS middleware pricing is usage-based; a spike in OTC derivatives volume (10x normal) would spike egress and transformation costs >30%.
+| Option | Benefit | Concern |
+|---|---|---|
+| Wrap the legacy core with APIs | Adds controlled access without immediate core replacement | Can preserve underlying data and process constraints |
+| Replace one capability at a time | Reduces the size of each change | Requires temporary coexistence and reconciliation |
+| Replace the whole platform | Can simplify the target architecture | High migration, data, and operational risk |
+| Move hosting to cloud | May provide managed infrastructure and elastic capacity | Does not by itself modernize business logic or controls |
+| Add event processing | Can improve timely notification and integration | Requires replay, ordering, duplicate handling, and operations expertise |
 
-## 8. Reference architecture / worked example
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-    Client[OMS / EMS]:::service --> GW[API Gateway]:::service
-    GW -->|POST /rest/repo| BUS[Kafka Bus]:::service
-    BUS -->|Subscribe| ES[Event-Sourced Ledger::data]
-    BUS -->|Transform| MW[SaaS Middleware]:::service
-    MW -->|Validate / AFT| CSD[CSD Bridge]:::service
-    ES -->|Project| QV[GraphQL Query View]:::service
-    QV -->|Subscription| Client
-    GW -->|AuthZ / RateLimit| GW
-    GW --> BC[Boundary: audit / SIEM]:::boundary
-    style GW fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    style ES fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-```
+## 6. Related topics
 
-## 9. Maturity & adoption signals
-- **Adopt when:** firm has a >$1Tnl book, runs nightly SAS 70-type reconciliation, and wants to offer next-day settlement to asset managers.
-- **Anti-signals:** no dedicated cloud-native platform engineering squad; no CSD ELM time KPI; board still treats custody as a cost center.
-- **Common failure modes:**
-  1. API spec drift: a new OMS version sends an unmapped FIX tag, causing silent event-log corruption.
-  2. Schema evolution: a downstream CSD introduces a new mandatory tag; event-sourcing materialization fails and entitlement view goes stale.
-  3. Vendor SaaS lock-in: proprietary event-log format cannot be replicated if the vendor price doubles.
+- **Platform landscape:** Describes the applications and providers being modernized.
+- **Core data model:** Defines the entities and relationships used by old and new components.
+- **Integration architecture:** Determines how APIs, messages, events, and files connect.
+- **Reconciliation:** Validates parallel runs and ongoing cross-system records.
+- **Cloud platform model:** Covers hosting and operational responsibility.
+- **Business continuity:** Defines recovery requirements for the resulting service.
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|------------------|
-| Event sourcing vs. event streaming | Event sourcing is persistence pattern; event streaming is connectivity transport; you can have one without the other. |
-| API-first vs. API gateway | API-first is a design philosophy; gateway is the runtime enforcement layer. |
-| Smart custody vs. blockchain / tokenization | Smart custody can use blockchain partners but is primarily about real-time data architecture, not distributed ledgers. |
+## 7. Banking context
 
-## 11. Tools & standards to know
-- **Standards:** OpenID Foundation FAPI 2.0; FIX Protocol 5.0 / 5.2; ISO 20022; BLEST; Kafka Schema Registry (Avro / JSON Schema); OAS 3.1 (OpenAPI 3.1).
-- **Frameworks / regulators:** DORA v1.0; MiFID III (proposed); SEC Climate-Related Disclosure / T+1 (US).
-- **Common tooling:** Apicurio (Schema Registry), Confluent Platform, HashiCorp Boundary (secrets), Kong / AWS WAF, Archi, draw.io.
-- **Mandatory reading:** *DTCC Spark Technical Overview*; *Euroclear Aurora Product Brief*; *The Future of Untraded Funds* (BCG).
+Custody platform changes must protect client records and service continuity. Migration should preserve audit history, client authority, data lineage, access controls, settlement cut-offs, corporate-action deadlines, and tested recovery. Applicable outsourcing, data-location, operational-resilience, record-retention, and regulatory requirements depend on the service and jurisdiction. An event log or cloud provider does not automatically satisfy those obligations.
 
-## 12. ADR template (ready to fill in)
+## 8. Worked example
+
+**Hypothetical:** A bank wants to provide a portal with more timely position information, but its custody ledger is a stable legacy application.
+
+**Decision:** Add a read-only API service that uses approved ledger extracts, labels each response with an as-of time, and reconciles its position view against the ledger. Do not accept trade instructions through the first release. Add a write path only after identity, authorisation, duplicate handling, audit, error recovery, and operational ownership are demonstrated.
+
+**Decision record:**
+
 ```markdown
-# ADR-09: API-first event-sourced core ledger with SaaS middleware
+# ADR-MOD-01: Modernize position access in stages
 ## Status
 Proposed
 ## Context
-Evaluate replacing legacy daily-batch entitlement engine with event-sourced core + Azure Event Hubs / Confluent middleware for $3Tnl global custody book.
+Clients need easier position access, while the custody ledger remains the authoritative source.
 ## Decision
-Adopt hybrid: keep on-prem core ledger for regulated record (evidence retention), migrate middleware and entitlement view to SaaS.
+Introduce a read-only API boundary, preserve the ledger as the source for positions, and reconcile the API view before expanding scope.
 ## Consequences
-- Positive: sub-second ELM, real-time collateral view, DORA audit-log strength.
-- Negative: dual-stack ops, vendor pricing risk, need for on-prem event-source replay capability.
+- Client access improves without immediate core replacement.
+- The API service depends on ledger data freshness and availability.
+- Write instructions remain out of scope until controls are ready.
 ## Alternatives considered
-1. All-in SaaS — rejected: EU data-sovereignty guidance.
-2. All-in on-prem — rejected: speed and cost disadvantage.
+1. Replace the ledger immediately; rejected for this phase because scope and migration risk are high.
+2. Expose the database directly; rejected because it bypasses controls and couples clients to internal schema.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** define in 2 min without notes.
-2. **Model:** produce an ArchiMate / Kafka Streams topology diagram from scratch.
-3. **ADR:** write a decision applying ADR-09 to a proposed Epicor / SAP Datasphere collateral-optimization project.
-4. **Defend:** roleplay explaining sub-second ELM to a non-technical CRO.
+## 9. Adoption signals
+
+- **Ready:** Business outcomes, accountable owners, source-of-record boundaries, migration tests, reconciliation, and rollback are defined.
+- **Not ready:** The bank cannot identify authoritative data, downstream consumers, or recovery steps.
+- **Common failures:** Treating technology choice as the outcome, migrating without parallel reconciliation, and decommissioning legacy before retention and provider dependencies are addressed.
+
+## 10. Common misunderstandings
+
+| Misunderstanding | Correct explanation |
+|---|---|
+| “Modern custody must be real-time.” | Processing speed should match the business and market need; batch can remain appropriate. |
+| “Event sourcing is required for an event-driven system.” | A system can publish events without storing all state as an event log. |
+| “Cloud makes a platform resilient.” | Resilience depends on architecture, configuration, operations, and testing. |
+| “A new API is just a wrapper.” | It creates a supported contract and controls that must be owned and maintained. |
+
+## 11. Tools and standards
+
+Use the bank’s approved API, event, data, security, deployment, observability, and recovery standards. Preserve market-specific message formats where required. Select cloud, event-streaming, and integration products through the bank’s normal architecture, security, procurement, and provider-risk reviews.
+
+## 12. Decision checklist
+
+Document business outcomes, scope, source systems, authoritative records, migration pattern, interface contracts, data lineage, access controls, market cut-offs, reconciliation, parallel-run criteria, rollback, provider dependencies, recovery, and retirement conditions.
+
+## 13. Practice
+
+1. Explain the difference between API-first, event-driven, and event-sourced.
+2. Draw a staged migration from a legacy position ledger to a client API.
+3. Define reconciliation and rollback criteria for a parallel run.
+4. Identify which custody functions should remain batch-based and why.
 
 ## Summary
-Smart custody is the logical endpoint of custody modernization: compute entitlements in real time from an immutable event log, expose them through API-first interfaces, and let SaaS middleware handle the legacy, format-churn density. The shift is architectural (event-sourced) and organizational (ownership of the API gateway as a product). The chief risk is not technical debt but vendor lock-in and the need to maintain a replayable event log that regulators can inspect.
+
+Custody modernization should solve a defined service or control problem, not pursue real-time processing for its own sake. A safe design identifies authoritative records, uses controlled boundaries, reconciles old and new outputs, and migrates in stages. APIs, events, cloud, and event sourcing are options whose benefits and risks must be assessed for each capability.
 
 ---
-**Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2026-09-16*
 
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ✅ Covered  
+*Last updated: 2026-11-30*

@@ -1,65 +1,51 @@
-# [C3] SIPC / deposit-type protection and insurance backstop — BRIEF
+# [C3] SIPC protection — BRIEF
 
 > **Category:** C3 Regulatory, Risk & Compliance · **Difficulty:** ◑ · **Banking-relevant:** yes / 💳
 
-> **One-liner:** SIPC is a US insurance backstop that protects broker-dealer clients up to $500,000 per person (with $250,000 max in cash) if the broker fails — but it does NOT cover commodities, futures, or crypto.
+> **In one sentence:** SIPC helps customers recover eligible cash and securities when a member brokerage firm fails and customer assets are missing, subject to legal limits.
 
-> **Why an enterprise architect / trainee cares:** Every broker-dealer custody relationship must disclose SIPC coverage in the client agreement. Misrepresenting SIPC as a "guarantee" is a regulator-fineable offense. The architect must tag non-SIPC assets (crypto, commodities) so they are never counted in client insurance disclosures.
+> **Why this matters:** SIPC is often confused with deposit insurance or a guarantee against investment loss. A bank or broker must describe the protection accurately and distinguish brokerage assets from bank deposits and other products.
 
-## Quick definition
-SIPC (Securities Investor Protection Corporation) is a US not-for-profit insurance corporation that provides limited protection for customers of SIPC-member broker-dealers in the event of broker bankruptcy. It is an *insurer*, not a regulator, and coverage is *per client*, not per firm.
+## Quick explanation
 
-## Key ideas / terms
-- **SIPC:** $2.5B insurance fund; 2M+ claimants since 1970; first-loss insurer.
-- **Coverage:** $500,000 per client; $250,000 max for cash/cash equivalents.
-- **Clean claim:** No unfair transfers (no "satisfaction of debt"); SIPC investigates.
-- **SIPC not a guarantee:** SIPC ≠ SEC or FDIC; no taxpayer backstop; fund can be depleted (unlikely, but possible).
-- **Pro-rata:** Remaining assets split if claims exceed SIPC assets.
-- **Excluded:** Commodities (CFTC), futures, fixed annuities, crypto, forex.
-- **Trigger:** Broker bankruptcy / SIPC petition; trustee appointed; claim within 90 days.
-- **Segregated accounts:** Rule 15c3-3 (SEC) is the *legal* segregation; SIPC is the *insurance* for segregated assets.
+SIPC is a US non-profit corporation created under federal law. If a SIPC-member broker-dealer fails and customer assets are missing, SIPC may seek a court-supervised liquidation and help return eligible assets within limits. The standard limits are up to $500,000 per eligible customer, including up to $250,000 for cash. SIPC does not protect against a fall in investment value and does not cover every product or account arrangement.
 
-## The mental model
-SIPC is a **two-layer sandwich**:
-1. **Legal layer (Rule 15c3-3):** Segregated accounts keep client assets separate.
-2. **Insurance layer (SIPC):** If the broker fails and the segregated account has a shortfall, SIPC covers up to $500K.
+## Key terms
 
-If you confuse the two, you over-promise.
+- **SIPC member:** A brokerage firm that participates in SIPC; confirm the firm and where the account is held.
+- **Customer claim:** A claim that meets the legal definition under the Securities Investor Protection Act.
+- **Securities protection:** May involve returning the customer’s securities or replacing missing securities under the proceeding.
+- **Cash limit:** The cash portion is limited to $250,000 within the overall $500,000 limit.
+- **Market loss:** A decline in a security’s value; SIPC does not insure against this.
 
-## One diagram (mandatory)
+## Mental model
+
+SIPC is a limited customer-protection process for missing property in a failed member brokerage, not a promise that an investment will keep its value. Eligibility depends on customer status, firm membership, asset type, account location, and the liquidation process.
+
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    FDI[FDIC]:::critical --> B[Deposits: cash]:::money
-    SIPC[SIPC]:::critical --> A[Securities: stocks, bonds, mutual funds]:::money
-    A --> C[Cash: $250K max]:::core
-    B --> D[No securities coverage]:::context
-    C --> E[Not commodities/futures/crypto]:::context
-    SIPC --> F[Separate from SEC/FINRA]:::risk
+flowchart LR
+    Failure[Member broker-dealer failure] --> Process[Legal liquidation process]
+    Process --> Missing{Eligible customer property missing?}
+    Missing -->|No| Return[Customer property handled through proceeding]
+    Missing -->|Yes| Claim[Customer files eligible claim]
+    Claim --> Limits[Apply statutory limits and rules]
+    Limits --> Recovery[Return or replace eligible property where possible]
+    Market[Investment value decline] -->|Not insured by SIPC| NoCover[No SIPC recovery for market loss]
 ```
 
-## When to use / when NOT to use
-- ✅ **Use when:** Disclosing US brokerage insurance coverage; designing asset-type tagging.
-- ⚠️ **Avoid when:** Saying SIPC covers "all client assets" or confusing it with SEC enforcement.
-
 ## Banking example
-**Charles Schwab** is SIPC-eligible. A client with $100K in VOO (SPY) and $60K cash is covered up to $500K. The same client's $20K in ETH is *not* covered.
 
-## Common confusions
-- **FDIC vs SIPC:** FDIC = deposit insurance; SIPC = securities insurance.
-- **SIPC vs SEC:** SIPC = insurance; SEC = regulator.
-- **SIPC vs Privatbrief (Germany):** Privatbrief = German bank bankruptcy protection (3% of deposits, €100K max); no SIPC equivalent.
+A customer holds securities and cash at a SIPC-member brokerage firm. If the firm fails and assets are missing, SIPC may help with the eligible claim, subject to the statutory limits. If the securities simply fall in value, SIPC does not reimburse that loss. A deposit held at a bank is evaluated under the applicable bank-deposit protection regime, not SIPC.
 
-## Interview / recall prompt
-- "What is the SIPC coverage limit and what is the cash cap?"
-- "What asset classes are excluded from SIPC?"
-- "How does SIPC differ from SEC enforcement?"
-- "What is the difference between SIPC and FDGO / ESMA / FCA?"
+## Common mix-ups
 
-## Status
-☐ Not started · See detail doc: `details/C3-04-sipc-protection.md`
+- **SIPC vs. FDIC:** SIPC applies to eligible brokerage customer property in a qualifying broker failure; FDIC deposit insurance applies to eligible deposits at insured banks.
+- **SIPC vs. regulator:** SIPC is not the SEC or FINRA and does not supervise a broker’s day-to-day conduct.
+- **Custody protection vs. investment protection:** SIPC is not protection from poor advice, fraud losses in all circumstances, or market performance.
 
----
-**One diagram required. Both brief + detail must exist before ✓.**
+## Further reading
+
+- [SIPC: What SIPC Protects](https://www.sipc.org/for-investors/what-sipc-protects)
+- [SEC Investor Bulletin: SIPC Protection](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investor-bulletin-sipc-protection-part-1-sipc-basics)
+
+**Status:** See the companion detail: `details/C3-04-sipc-protection.md`.

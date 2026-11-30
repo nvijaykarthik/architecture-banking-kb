@@ -1,48 +1,43 @@
-# [C?] [Topic Name] — BRIEF
-> **Category:** Cx — {Category name} · **Difficulty:** ●/◑/○/◔ · **Banking-relevant:** yes/no / 💳
+# [C?] [Topic name] — BRIEF
 
-> **One-liner:** _{define the topic in one complete sentence}_
+> **Category:** Cx [category] · **Difficulty:** ● / ◑ / ○ · **Banking-relevant:** yes / no
 
-> **Why an enterprise architect / trainee cares:** _{why this matters in an enterprise/banking context, what you stop sounding naive about}_
+> **In one sentence:** [A plain-language definition.]
 
-## Quick definition
-_{2–4 sentences, precise, jargon-free where possible. Protothug_
+> **Why this matters:** [What a trainee, architect, or banking colleague needs to understand.]
 
-## Key ideas / terms
-- **{Term}:** {one-line definition}
-- **{Term}:** {one-line definition}
-- **{Term}:** {one-line definition}
+## Quick explanation
 
-## The mental model
-_{1 short paragraph: how it fits into the larger architecture picture, and how it relates to 2–3 sibling concepts. Emphasize the governance / alignment angle that a bank cares about._
+[Explain the topic in 2–4 clear sentences. Define necessary technical terms.]
 
-## One diagram (mandatory)
-_{A single, simple Mermaid diagram capturing the core idea. Use `classDef` color coding to highlight the most important parts. Use different colors for different dimensions Example: critical = revenue, core = function, context = support._
+## Key terms
+
+- **[Term]:** [Plain-language meaning.]
+- **[Term]:** [Plain-language meaning.]
+- **[Term]:** [Plain-language meaning.]
+
+## Mental model
+
+[One short paragraph that connects the topic to related services or processes.]
+
+## Diagram
+
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    A[Concept]:::critical --> B[Related A]:::core
-    A --> C[Related B]:::context
+flowchart LR
+    A[Starting point] --> B[Main activity]
+    B --> C[Outcome]
 ```
-```
-
-## When to use / when NOT to use
-- ✅ **Use when:** {scenario}
-- ⚠️ **Avoid when:** {scenario}
 
 ## Banking example
-_{One concrete banking / financial-services example. Name the vault, the mechanism, the regulations, and the logic. Avoid vague platitudes._
 
-## Common confusions (don't mix these up)
-- **{Topic}** vs **{Similar topic}:** {one-sentence distinction}
+[Use a realistic, clearly hypothetical example. Explain who does what and what the client experiences.]
 
-## Interview / recall prompt
-_{“Explain {topic} in 2 minutes without notes.”_ → _{3–5 bullet key points you should hit._
+## Common mix-ups
 
-## Status
-☐ Not started · See detail doc: `details/{{filename}}.md`
+- **[Topic] vs. [related topic]:** [The difference in one sentence.]
 
----
-**One diagram required. Both brief + detail must exist before ✓.**
+## Quick recall
+
+[One question and a few points a good answer should include.]
+
+**Status:** See companion detail: `details/[same-filename].md`.

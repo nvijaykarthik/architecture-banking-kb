@@ -1,153 +1,143 @@
-# C1-08 Custody & AM glossary: essential vocabulary — DETAIL
-> **Category:** C1 Foundations · **Difficulty:** ● (Foundational) · **Banking-relevant:** yes / 💳
->
+# [C1] Custody and asset-management glossary — DETAIL
+
+> **Category:** C1 Foundations · **Difficulty:** ● · **Banking-relevant:** yes / 💳
 > **Companion brief:** `briefs/C1-08-glossary.md`
 >
-> > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+> **Target reader:** An enterprise architect or trainee who needs consistent language across custody operations, systems, and clients.
 
----
+## 1. What a glossary is
 
-## 1. Precise definition
-A glossary, in custody and asset-management (AM) contexts, is a *controlled taxonomy* that maps each term to a *functional category* (title-transfer layer, risk-mitigation layer, income-collection layer, compliance layer) and a *jurisdictional scope* (global, EU, US, HK). It is not a dictionary; it is an *enterprise-integration vocabulary* designed so that a *Marcus*, an *Archi*, and a *RegTech* *ticket* all resolve the *same* *string* to the *same* *concept*.
+A glossary is a maintained list of terms and agreed meanings for a defined subject area. In custody, it helps teams use terms consistently in requirements, data models, reports, controls, and client explanations. It supports legal and regulatory interpretation but does not replace legal advice or the governing rules.
 
-## 2. Why it exists (the problem it solves)
-Enterprise architecture in banking fails at *integration boundaries* where two systems refer to the *same* *term* with *different* *semantics* (e.g., *settlement* to a *trade-systems* *VP* means *trade* *date*; to a *cash-management* *VP* it means *payment* *finality*). Without a *shared glossary*, *reconciliation* *jobs* *time out*, *SOX* *controls* *fail*, and *DORA* *resilience* *tests* produce *false negatives*. The glossary is therefore the *semantic layer* above the *message format* (ISO 20022) and below the *business process* (CSDR, DORA).
+## 2. Why it matters
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| **Title-transfer** | The *legally enforceable* act of *conveying* *ownership* of a *security* from a *seller* to a *buyer*, typically *recorded* at a *CSD* *or* a *central* *depository*. |
-| **Settlement** | The *final* *exchange* of *cash* and *securities* that *concludes* a *trade*, *recorded* in the *CSD's* *book-entry* *system*. |
-| **Clearing** | The *process* by which a *clearing house* (*CCP* or *CCDS*) *mutualizes* *counterparty* *risk* through *netting*, *margin*, and *default-fund* *contributions*. |
-| **Depository** | A *nationally* *recognized* *entity* (e.g., *DTCC*, *Euroclear*, *Clearstream*) that *holds* *securities* in *physical* *form* or *dematerialized* *record* for *settlement* *participants. |
-| **Reconciliation** | The *automated* or *manual* *comparison* of *expected* *and* *actual* *positions, cash movements, or transaction records* across *systems* and *counterparties. |
-| **P&L tracking** | The *measurement* of *profit or loss* on a *security* *ingredient* or *portfolio segment*, *usually* *reconciled* *daily* or *periodically. |
-| **Income collection** | The *active* *pursuit* and *recovery* of *coupon*, *interest*, *dividend*, and *rental* *income* from *held* *securities* or *property. |
-| **Corporate action** | Any *event* *initiated* by a *issuer* that *affects* *security* *holders*, *including* *mergers, *splits*, *spin-offs*, *tender offers*, *voting rights*, *and *class* *action. |
-| **Proxy voting** | The *exercise* of *shareholder* *voting rights* by a *custodian* *on behalf of* *beneficial* *owners*, typically *via an agent* (e.g., *ISS*, *Election* *Services). |
-| **Segregation** | The *separation* of *client* *assets* from the *custodian's own* *assets* in *legal* *accounting, or *operational* *buckets*, *required* by *many* *regulators* (SEC, FCA, ESMA). |
-| **Passivity** | A *no-action* *stance* where a *custodian does not* *reinvest* *or* *rebalance* *without* *explicit* *client instruction* or *automatic rebalancing* *authorization. |
-| **User-holder account** | The *end investor's* *individual* *holding* within an *omnibus* *or* *segregated* *sub-ledger*; the *beneficial* *owner's* *visible* *position. |
-| **Nominee** | A *registered* *legal owner* (often the *custodian's* *nominee name*) under which *securities* *appear* on *CSD/depository* *ledgers*; *title* (not *beneficial*) *is* *registered. |
-| **Beneficial owner** | The *natural person* *or* *legal entity* *who* *ultimately* *owns* *and* *enjoys* *the benefits* (income, voting) *of* *a security*, *who may differ* from the *nominee. |
-| **Lending agent** | A *third-party* *service* (e.g., *BNY Mellon*, *State Street*, *SS&C*) that *manages* *securities-lending* *programs* on *behalf of* *the* *custodian* *or* *asset manager. |
-| **Tri-party service** | A *combined* *repo*, *clearing*, and *settlement* *service* provided by a *specialized agent* (often a *major custodian*) that *matches* *repo* *borrowers* *with* *cash* *lenders* *and* *holds* *collateral. |
-| **Credit risk** | The *risk* that a *counterparty* will *fail* to *deliver* securities *or* *cash*; in custody it is *mitigated* by *segregation*, *netting*, *and* *default-fund* *mutualization. |
-| **Operational risk** | The *risk* of *loss* from *failed* or *ineffective* *processes*, *people*, or *systems*; in custody it is *driven* by *reconciliation* *failures*, *misassignment*, *and* *human process. |
-| **Cyber risk** | The *risk* of *data* breach, *system* *failure*, or *unauthorized access* due to *cyber* *penetration*; custody systems are *critical* *infrastructure* under *DORA. |
-| **Liquidity transformation** | The *difference* between *short-term* *liabilities* (e.g., *repo borrowing*) *and* *long-term* *assets* (*securities*), a *core* *function* of *triparty* *repos* *and* *money-market* *funds. |
-| **Credit transformation** | The *act* of *transferring* *counterparty risk* *from* *bilateral* *exposures* *to* a *CCP's* *default-fund* *mutualized* *protection*; *a* *buyer* *of* *clearing* *risk. |
-| **Amortized cost** | An *accounting* *method* where a *security* is *valued* at its *acquisition* *price* *adjusted* for *amortized* *amortization* *or* *discount*; *used* *in* *IFRS* *or* *GAAP* *for* *held-to-maturity* *assets. |
-| **Book-entry system** | A *registry* of *ownership* *maintained* as *electronic* *book-entries* *instead* of *physical* *instruments; *da* *the* *foundation* *of* *modern* *settlement. |
-| **Systemic provider** | A *vendor* or *counterparty* whose *failure* is *material* *enough* to *disrupt* *financial* *stability; *e.g.* *DTCC*, *Euroclear*, *BNY Mellon*. |
-| **Liquidity risk** | The *risk* of *loss* from *inability* to *quickly* *sell* *a security* *or* *convert* *to* *cash* *without* *drastically* *changing* *the price*; *a* *key* *source* *of* *loss* *in* *repo. |
-| **Cross-border access point** | A *single* *legal* *access* *point* provided by a *CSD* (e.g., *ESAP*, *EURO1*) that *allows* *settlement* *participants from* *different* *jurisdictions* *to* *hold* *securities* *across* *borders. |
-| **i-Recs** | A *standard* *ISD-clearing* *protocol* used by *CSDs* (e.g., *Euroclear*) to *facilitate* *cross-border* *repo* *and* *securities* *settlement. |
-| **T-2S** | *Target 2 Securities* *SEPA-style* *settlement* *platform operated* by the *Eurosystem* for *cross-border* *EU* *book-entry settlement. |
-| **Default fund** | A *mutualized* *pool* of *resources* held by a *CCP* (*central* *counterparty*) to *cover* *participant* *losses* in a *default scenario. |
-| **MiFID II** | *Markets in Financial Instruments Directive II* — EU *regulation* governing *market structure*, *algorithmic trading*, *reporting*, and *accrual of* *corporate* *action rights. |
-| **CSDR** | *Central Securities Depositories Regulation* — EU *regulation* standardizing *settlement*, *CSD operations*, and *centralized* *payment* *transactions *for *securities. |
-| **DORA** | *Digital Operational Resilience Act* — EU *regulation* governing *ICT risk* *management*, *incident reporting*, and *resilience testing* for *critical* *financial* *market infrastructure. |
-| **LCH** | *London Clearing House* — a *CCP* providing *clearing* *services for* *equity* *derivatives*, *FX*, *fixed-income, and *repo. |
-| **Open Collateral** | *Collateral* *that* *can be* *freely used* *for* *posting to* *margin* *or* *rehypothecation*, *subject* to *legal* *and* *regulatory* *constraints. |
-| **Hard-to-trade (HTT)** | *Securities* *that* *are difficult* to *settle or* *trade due* to *low liquidity*, *high volatility*, or *special market* *conditions; custody supported by *risk* *management* for *HTT* *positions. |
+Custody spans clients, banks, custodians, brokers, CSDs, CCPs, and other providers. A term such as “position,” “owner,” or “settled” can mean different things depending on the system or market. If an interface maps terms incorrectly, statements can disagree, controls can fail, and teams may investigate the wrong problem. A shared glossary reduces this ambiguity when paired with data definitions and process ownership.
 
-## 4. How it works (architecture / mechanism)
-The glossary operates as a *layered ontology*:
-1. **Term layer:** Every word (e.g., *settlement*) has a *canonical* *definition*.
-2. **Scope layer:** The *same* *term* gets a *qualified* *meaning* per *jurisdiction* (e.g., *settlement* = *T+2* *in* *US*, *T+1* in *EU* *under T2S).
-3. **Domain layer:** The *term* is mapped to *who* *uses* it, *who* *owns* the *data* (the *CSD*, the *custodian*, the *bank*), and *who* *reports* it (the *regulator*, the *stakeholder).
-4. **Integration layer:** The *glossary feeds* the *message dictionary* (e.g., *SWIFT* *MT567*, *ISO 20022* *pain.001*).
+## 3. Core vocabulary
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| *Controlled* *glossary* *with* *governance* | *Large* *enterprise* *with* *many* *systems* | *Startups* *with* *no* *legacy* | *Consistency* vs *agility* |
-| *API-first* *glossary* *service* | *Microservices* *architecture* | *Monolithic* *integration* | *Latency* vs *consistency* |
-| *Jurisdiction-scoped* *versions* | *Multi-national* *banks* | *Single* *country* *only* | *Complexity* vs *compliance* |
-| *Automated* *term* *resolution* (NLP) | *Fast* *document* *onboarding* | *Legal* *precision* *required* | *Speed* vs *accuracy* |
+| Term | Plain-language meaning | Use with care |
+|---|---|---|
+| Custody | Safekeeping, record-keeping, and agreed servicing of assets for a client. | The precise legal service varies by jurisdiction and contract. |
+| Asset management | Making investment decisions under an agreed mandate. | It may be combined with other services but remains a distinct responsibility. |
+| Financial instrument | A financial asset such as a share, bond, or fund unit. | Legal definitions and product coverage vary. |
+| Account | A legal or operational record used to hold cash or securities. | An account label alone does not determine ownership rights. |
+| Position | A quantity of an instrument recorded for an account at a time and status. | Specify settled, pending, available, pledged, and valuation basis where relevant. |
+| Legal title / registered holder | The person or entity identified in a legally relevant register or account. | This differs across holding structures and markets. |
+| Beneficial owner | The client or fund entitled to benefits or rights under the relevant legal arrangement. | Do not assume this can be determined from one upstream account name. |
+| Nominee | A person or entity whose name may be used in a register or account while holding for others. | The legal effect depends on local law and documentation. |
+| Omnibus account | A pooled account for multiple clients with client-level allocation maintained in the intermediary’s records. | Requires reliable internal allocation and reconciliation. |
+| Segregated account | An account that identifies a specific client or fund separately at a point in the custody chain. | Segregation can mean different things; do not promise insolvency protection without legal basis. |
+| Broker | A firm that arranges or executes trades for clients. | A broker may also provide other services. |
+| Clearing | Processes obligations after trading and may include netting, margin, and risk controls. | A CCP is involved only for products and transactions it clears. |
+| CCP | A central counterparty that becomes buyer to each seller and seller to each buyer for cleared transactions, subject to its rules. | It does not clear every transaction or eliminate all risk. |
+| Settlement | Completion of a transaction by transferring securities and cash or other consideration under market rules. | Timing and finality depend on system rules and applicable law. |
+| CSD | A central securities depository that operates securities accounts and/or settlement services in a market. | Functions and legal roles vary by jurisdiction. |
+| Sub-custodian | A provider used by a custodian to access or service assets in another market or arrangement. | Delegation does not automatically transfer the primary custodian’s responsibilities. |
+| Corporate action | An issuer or fund event affecting an instrument or its holders. | Events can be mandatory, voluntary, or mandatory with options. |
+| Reconciliation | Comparing records from separate sources and resolving differences. | A match does not prove every underlying record is legally correct. |
+| Reference data | Descriptive information used to identify and process instruments, accounts, and counterparties. | Source, effective date, and identifier rules matter. |
+| Default fund | Resources held under a CCP’s rules to help cover losses in a participant default. | It is not a deposit-insurance fund. |
 
-## 6. Relationships to sibling topics
-- **C1-07 (industry landscape) → C1-08:** C1-07 *identifies* the *systemic providers* (DTCC, Euroclear, CCPs); C1-08 *defines* what those providers *do* and what *terms* they *control*.
-- **C1-08 → C2-01 (settlement lifecycle):** Terms like *title-transfer*, *settlement*, and *reconciliation* are *the verbs* of the *settlement* *lifecycle*.
-- **C1-08 → C3-01 (collateral management):** Words like *open collateral*, *default fund*, and *credit transformation* *enable* the *collateral* *engine.
-- **C1-08 → C5-01 (risk & compliance):** DORA, CSDR, and MiFID II *require* *precise* *definitions* to *pass* *legal* *review.
+## 4. How to use the glossary
 
-## 7. Banking / financial-services context 💳
-A *bank's* *enterprise* *architect* *must* *know* that a *securities* *lending* *reference* *to* a *CCP* *default* *fund* *is* *not* a *deposit* *insured* *by* *the* *FDIC* *—* only the *CCP's* *mutualized* *resource* *applies. The *glossary entry* for *default fund* thus *sets* the *correct* *expectation* for the *risk officer*.
+1. Define the topic and the audience.
+2. Prefer plain language, then include the formal term and abbreviation.
+3. State jurisdiction or market scope when a definition is not universal.
+4. Identify the owner responsible for approving changes.
+5. Link terms to data fields, business processes, and authoritative sources where useful.
+6. Review definitions when products, rules, or operating models change.
 
-Under *DORA*, the *functional* *frequency* for *glossary* *updates* is *higher* than *traditional* *compliance* *reviews*; *functional* *frequency* *must* *match* the *rate* *of* *regulatory* *change.
+```mermaid
+flowchart LR
+    Business[Business term] --> Definition[Approved definition and scope]
+    Definition --> Data[Data fields and identifiers]
+    Definition --> Process[Process and control]
+    Definition --> Interface[Messages and reports]
+    Owner[Named glossary owner] --> Definition
+    Review[Change and review process] --> Definition
+```
 
-## 8. Reference architecture / worked example
-**Problem:** A *global* *bank* *has* *three* *subsidiaries* (US, UK, DE) *using* *three* *different* *names* *for* the *same* *term* (*custody* vs *safekeeping* vs *deposit).
+## 5. Definition design choices
 
-**Decision:** Build a *central* *glossary* *service* with *versioned* *semantic* *contracts* and *jurisdiction* *dots.
+| Choice | Advantage | Risk |
+|---|---|---|
+| One enterprise definition | Easier to reuse across teams | Can hide valid market-specific differences |
+| Core definition plus scoped variants | Preserves shared meaning and local distinctions | Needs clear scope and version management |
+| Free-form local definitions | Fast to create | Creates conflicting reports, interfaces, and controls |
 
-**Architecture:**
-1. *Terms* *store* in *Neo4j* *or* *Concordance* *engine.*
-2. *Versioning* with *semantic* *provenance* (ISO 20022 mapping, *DORA* *annex*).
-3. *Integration* layer *pushes* to *ALM* *reconciliation* *jobs* and *regulatory* *reporting* *gateways.
+Use a common core definition and add a scoped variant when law, market practice, or product design requires it.
 
-ADR: **ADR-08: Centralized glossary service for custody & AM terms.**
-- *Context*: Three *subsidiaries* *use* three *different* *term* *definitions* for *triparty* *repo.
-- *Decision*: *Single* *source* *of* *truth* *glossary* *with* *jurisdiction* *qualifiers.*
-- *Consequences*:
-  - *Positive*: *Cross-border* *reconciliation* *jobs* now *run* *without* *failed* *map-lookup* *records.*
-  - *Negative*: *In* *migration* *cost*, *change* *management* *overhead.*
-  - *Mitigation*: *Gradual* *rollout*, *dashboards* for *term* *drift.*
+## 6. Related topics
 
-## 9. Maturity & adoption signals
-- **Adopt when:** The *bank* has *multiple* *subsidiaries*, *legacy* *systems*, and *regulatory* *scrutiny* on *reconciliation* *accuracy.
-- **Anti-signals:** *No* *legacy* *system*, *single* *jurisdiction*, *no* *regulatory* *reporting* *requirements.
-- **Common failure modes:**
-  - 1. *Term* *drift* (same word, *different* *meaning* over *time).
-  - 2. *Jargon* *lock-in* (architects cling to *internal* *jargon* *instead* of *standard* *definitions).
-  - 3. *Version* *control failure* (old *definition* *remains* *in* *system* *even* *after* *glossary* *update).
+- **Core data model:** Turns terms into entities, fields, identifiers, and relationships.
+- **Reference data management:** Maintains the values used to identify instruments and counterparties.
+- **Business process models:** Show when a term is used and which team owns the step.
+- **Regulatory analysis:** Establishes the legal meaning and obligations for a specific jurisdiction.
+- **Client communications:** Translate technical terms into explanations clients can understand.
 
-## 10. Common confusions — the "don't mix" list
-| Often confused | Real distinction |
-|----------------|------------------|
-| Custodian vs. Sub-custodian | A *custodian* *outsources* *some* *functions* *to* a *sub-custodian* *in* *a* *foreign* *jurisdiction*; *it* *does* *not* *delegate* *ownership.*
-| Clearing vs. Settlement | *Clearing* *is* *risk* *mitigation* (netting, mutualization); *settlement* *is* *final* *exchange* *and* *title* *transfer.
-| Nominee vs. Beneficial owner | *Nominee* = *registered* *legal* *owner*; *beneficial owner* = *economic* *owner* *who* *enjoys* *benefits.*
-| Passivity vs. Active management | *Passivity* = *no* *reinvestment* *without* *instruction*; *active* = *default* *rebalancing* *in* *mandate.
+## 7. Banking context
 
-## 11. Tools & standards to know
-- **Frameworks / IAR-2 / OpenAPI:** *ISO 20022* for *messaging*, *CSDR* T2S, *DORA* 4th *AMLD5*, *MiFID II* *reportable* *entities.
-- **Common tooling:** *Concordance*, *ALM* *reconciliation* * engines*, *Draw.io*, *Archi*, *Neo4j* *or* *GraphDB*, *Grafana* *for* *term* *usage *dashboards.
-- **Mandatory reading:** *EBA* *guidelines* on *reconciliation*, *ESMA* *guidelines* on *best* *execution, *FCA* *CP* *notes* for *safe *custody.
+Glossary definitions influence operational controls and client communications. For example, “available position” must state whether it excludes unsettled, pledged, blocked, or otherwise restricted securities. The bank should identify authoritative definitions and ensure local legal terms are reviewed by the appropriate specialists. A glossary is not itself evidence that a control or legal requirement has been met.
 
-## 12. ADR template (ready to fill in)
+## 8. Worked example
+
+**Problem:** One report labels a quantity “holdings,” while another includes pending purchases and pledged securities in that same total.
+
+**Decision:** Define separate measures: settled position, pending position, available-to-deliver quantity, and pledged quantity. Specify the as-of time, source, and whether reversals are included. Map each report field to the appropriate measure and assign an owner for changes.
+
+**Decision record:**
+
 ```markdown
-# ADR-08: Centralized custody & AM glossary
+# ADR-TERM-01: Custody position terminology
 ## Status
 Proposed
 ## Context
-Three subsidiaries use *custody*, *safekeeping*, and *deposit* as synonyms.
+Reports use “holdings” for quantities with different settlement and restriction status.
 ## Decision
-Deploy a *central glossary service* with *versioned* *semantic contracts* and *jurisdiction qualifiers.*
+Use explicit position measures with status, as-of time, and source definitions.
 ## Consequences
-- *Positive*: Cross-border reconciliation jobs pass.
-- *Negative*: Migration cost, change management.
-- *Mitigation*: Gradual rollout, drift dashboards.
+- Consumers can interpret quantities consistently.
+- Existing reports require mapping and may need migration.
+- The domain owner must approve changes to definitions.
 ## Alternatives considered
-1. *Leave* *as* *is*: reconciliation failure risk.
-2. *Fragment* *by* *entity*: no* *consistency.
-3. *Buy* *vendor* *tool*: lock-in risk.
+1. Keep “holdings” and add footnotes; rejected because machine consumers still cannot distinguish status.
 ```
 
-## 13. Practice — apply it
-1. **Recall:** Define *settlement*, *clearing*, and *custody* in *two* *minutes* *without* *notes.*
-2. **Model:** Produce a *Confluence* *or* *Archi* *diagram* of the *glossary service* *layers.
-3. **ADR:** Write a decision document applying *glossary standardization* *to* *DORA* *compliance.
-4. **Defend:** Roleplay explaining the *difference* between *nominee* and *beneficial* *ownership* to a *CRO* / *CIO.*
+## 9. Adoption signals
+
+- **Ready:** Terms have owners, scoped definitions, review dates, and links to data and processes.
+- **Not ready:** Teams use important terms without agreement or cannot identify the source of a definition.
+- **Common failures:** Treating a glossary as legal advice, using unexplained acronyms, flattening jurisdictional differences, and allowing duplicate definitions to drift.
+
+## 10. Common confusions
+
+| Confusion | Distinction |
+|---|---|
+| Glossary vs. data dictionary | A glossary explains business terms; a data dictionary describes fields and technical structures. They should be linked. |
+| CSD vs. CCP | A CSD supports securities accounts and settlement infrastructure; a CCP clears specified transactions. |
+| Clearing vs. settlement | Clearing determines obligations and risk processes; settlement completes the exchange. |
+| Nominee vs. beneficial owner | A nominee may appear in a record; the client’s rights depend on the legal arrangement. |
+
+## 11. Tools and standards
+
+Use a maintained terminology repository or catalogue with owners, scope, synonyms, source links, and change history. Link business terms to data catalogues, message schemas, and process models. External definitions should cite the issuing regulator, market infrastructure, or standard and specify the version or date where relevant.
+
+## 12. Decision checklist
+
+For each term, record preferred label, definition, scope, synonyms, examples, source, owner, related fields/processes, effective date, and review date.
+
+## 13. Practice
+
+1. Define “available securities” for a settlement instruction.
+2. Distinguish CSD, CCP, custodian, and broker in plain language.
+3. Find a term that differs by jurisdiction and describe its scoped variants.
+4. Map a glossary term to a field, report, and control.
 
 ## Summary
-A *precise* *glossary* is the *semantic foundation* of every *integration* and *regulatory control* in custody and asset management. For the *enterprise architect*, it is *the* *first* *line* *of* *defense* *against* *operational* and *regulatory failure.*
+
+A useful glossary aligns the language used by clients, business teams, and systems. It should explain terms plainly, show where meanings vary, and link definitions to data and processes. In custody, precise terms around ownership, account structure, position status, and settlement help prevent operational and client misunderstandings.
 
 ---
+
 **Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2026-09-14*
-
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+*Last updated: 2026-11-30*

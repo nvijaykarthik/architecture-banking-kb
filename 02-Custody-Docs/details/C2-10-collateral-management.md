@@ -1,265 +1,124 @@
-# C2-10 — Collateral management: pledges, releases, reinvestment, rehypothecation — DETAIL
-> **Category:** C2 — Core Business Flows · **Difficulty:** ◑ · **Banking-relevant:** 💳
->
-> > **Companion brief:** `briefs/C2-10-collateral-management.md`
-> >
-> > > **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
+# C2-10 Collateral management — DETAIL
 
----
+> **Category:** C2 — Core Business Flows
+> **Companion brief:** `briefs/C2-10-collateral-management.md`
+> **Audience:** Readers who need to understand the collateral process and its controls.
 
-## 1. Precise definition
-Collateral management is the custody and operational process of pledging, sourcing, agreeing, valuing, monitoring, and releasing client or third-party assets that are delivered as security for a financing obligation.
+## 1. What collateral management means
 
-## 2. Why it exists (the problem it solves)
-Without collateral management, clients cannot efficiently use their assets to borrow. Without control over the process, the custodian:
-- Cannot enforce occupancy limits or margin calls.
-- Risks mixing client collateral with proprietary assets (a regulatory breach).
-- Cannot track how much collateral is available vs. how much is pledged.
-- Cannot return accurate collateral to the client on demand.
+Collateral management covers the operational work around assets provided to support an obligation. Depending on the arrangement, this can include agreeing eligible collateral, exchanging it, valuing it, checking whether enough has been provided, requesting adjustments, recording its location and status, and returning it when it is due.
 
-The failure mode of no segregated collateral management is a client asset breach (e.g., the bank has no documentation that $500m of client assets were returned after a purchase).
+It does not itself decide who legally owns an asset or whether a party has a right to reuse it. Those questions depend on the transaction documents, account structure, and applicable law.
 
-## 3. Core concepts & vocabulary
-| Term | Precise meaning |
-|------|-----------------|
-| Pledge | The act of delivering assets to a counterparty as security for a financing transaction. |
-| Rehypothecation | The pledging of collateral that has itself been received by the pledgee to a third party or for trading. |
-| Valuation | The periodic mark-to-market of pledged assets to determine base value and allowable amount. |
-| Haircut | The reduction between market value and allowable collateral value. |
-| Occupancy | The proportion of a client’s segregated assets currently pledged, shown in % or currency. |
-| Liability / receivable / disclosure | The borrowing obligation (liability) and the amount pledged (receivable), with disclosure of reuse. |
-| Return | The process of returning pledged assets to the pledgor upon obligation fulfillment or upon demand. |
-| Reinvestment | The return or deployment of returned collateral into a reinvestment vehicle or cash account. |
-| CCO (Client Collateral Obligations) | The secure-only portfolio of client collateral. |
-| CCOR (Client Collateral Reutilization Option) | The handling of collateral rights. |
-| CCOR (Client Collateral Utilization) | The reprocessing of collateral within a single limit. |
-| FCR (Funding & Collateral Reutilization) | The process of financing and reusing collateral. |
-| FCTB (Flexible Currency and Time-Bond) | The trading of client assets with a single entity. |
-| FCTB book | The accounting of client assets in a consolidated book. |
+## 2. Why it matters
 
-## 4. How it works (architecture / mechanism)
-### Step 1: Pledging request / trigger
-- A financing transaction (e.g., repo, securities loan, margin loan) is initiated.
-- The trade desk requests collateral from the custodian.
-- The system checks:
-  - Whether the client account has eligible assets.
-  - Whether the assets are approved for lending/pledging.
-  - Whether the assets are subject to segregation or rehypothecation restrictions.
+Collateral can reduce exposure if a borrower or other party fails to meet an obligation, but it also creates operational work and risk. Firms need accurate positions, valuations, eligibility rules, deadlines, and records of movements. A mismatch can lead to an under-collateralized exposure, an unnecessary margin call, a settlement failure, or a dispute over return.
 
-### Step 2: Pledge
-- Eligible securities are transferred from the client’s safekeeping account to the collateral manager’s account.
-- The transfer is recorded with:
-  - Client tag
-  - Asset, quantity, ISIN
-  - Date and time
-  - Pledge reason and financing instrument
-  - Legal agreement (ISDA / CSA / SSAs, if applicable)
+## 3. Key terms
 
-### Step 3: Valuation
-- The collateral manager marks the assets to market.
-- A haircut is applied:
-  - **Collateral Amount = (Market Value) × (1 – Haircut) – Devaluation**
-- The_allocation value is computed per client and per constraint (e.g., segregated, rehypothecable, non-rehypothecable).
+| Term | Plain-language meaning |
+|---|---|
+| Collateral | Assets provided to support an obligation. |
+| Pledgor / provider | The party providing collateral. |
+| Secured party / receiver | The party receiving collateral under the arrangement. |
+| Eligible collateral | Assets the agreement permits for that exposure. |
+| Valuation | The value assigned to collateral for the agreement. |
+| Haircut | A deduction from market value used in calculating the amount recognized. |
+| Margin call | A request to provide additional collateral or return excess collateral. |
+| Substitution | Replacing one collateral asset with another, subject to the agreement and controls. |
+| Reuse / rehypothecation | Using collateral received from another party again, if permitted. Usage and legal meaning vary by agreement and jurisdiction. |
+| Release | Returning collateral or removing a claim over it when the obligation or agreement allows. |
 
-### Step 4: Reinvestment or Reuse
-- The collateral may be:
-  - **Reused/rehypothecated:** lent out to a third party or traded.
-  - **Invested:** placed in a repo or investment account.
-  - **Held:** kept as collateral without reuse.
-- The reuse rate is computed as:
-  - **Reuse = (Reused Amount) / (Total Collateral)**
-- Reusage must be disclosed to the client and regulated (e.g., under the SMCR or BAS.6).
-
-### Step 5: Monitoring
-- The system monitors:
-  - Market value of pledged assets
-  - Occupancy ratio: **(Pledged / Total Segregated)**
-  - Haircut applied
-  - Reuse rate
-  - Margin call threshold
-- A margin call is triggered if:
-  - **Available Collateral < Required Collateral / (1 + Haircut)**
-- The system sends alerts to the client and to the collateral manager.
-
-### Step 6: Release
-- Upon obligation fulfillment, margin call, or client request:
-- The second/pledged securities are returned to the client’s safekeeping.
-- The return is recorded and confirmed.
-- The client is informed of the return.
-
-### Step 7: Reinvestment
-- Returned collateral is re-invested or held in a reinvestment account.
-- Reinvestment can take:
-  - **Cash-equivalent invest (e.g., O/N repo)**
-  - **Overnight deposits**
-  - **Government securities**
-- The reinvestment strategy is governed by the client’s mandate.
-
-## 4.1 Diagrams
-
-**Diagram A — Core structure** (highlight pledge = green, release = gold):
+## 4. Typical lifecycle
 
 ```mermaid
-graph TD
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef core fill:#a7f3d0,stroke:#065f46,stroke-width:1px,color:#000
-    classDef context fill:#dfe6e9,stroke:#636e72,stroke-width:1px,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,stroke-width:1px,color:#000
-    A[Client assets]:::critical -->|Pledge| B[Collateral pool]:::core
-    B -->|Valuation| C{Haircut / occupancy}:::ok
-    C -->|Sufficient| D[Released / used for margin]:::critical
-    C -->|Insufficient| E[Margin call / additional collateral]:::risk
-    B -->|Rehypothecation| C
-    style A critical
-    style B critical
-    style C ok
-    style D risk
-    style E risk
+flowchart TD
+    A[Agree terms, eligible assets, and instructions] --> B[Calculate what is required]
+    B --> C[Select and deliver collateral]
+    C --> D[Confirm receipt and record location]
+    D --> E[Value and monitor exposure]
+    E --> F{Requirement met?}
+    F -->|No| G[Call for more or return excess]
+    G --> C
+    F -->|Yes| H[Continue monitoring]
+    H --> I[Release or substitute when allowed]
+    I --> J[Reconcile and close records]
 ```
 
-**Diagram B — Lifecycle / flow** (highlight margin call = red):
+The actual process may be bilateral, supported by an agent or platform, or involve a central counterparty. The agreement and market process define the relevant steps and deadlines.
 
-```mermaid
-flowchart LR
-    classDef ok fill:#a7f3d0,stroke:#065f46,color:#000
-    classDef risk fill:#fecaca,stroke:#991b1b,color:#000
-    classDef money fill:#fde68a,stroke:#92400e,stroke-width:1px,color:#000
-    A[Client assets]:::ok --> B[Pledge to collateral pool]:::ok
-    B --> C{Evaluate purity}:::ok
-    C -->|Yes| D[Valuation + haircut]:::critical
-    C -->|No| E[Return to client]:::context
-    D -->|Sufficient| F[Margin salary / margin call]:::ok
-    D -->|Insufficient| G[Margin call / additional collateral]:::risk
-    F --> H[Release]:::gold
-    G --> I[Return]:::context
-    style A ok
-    style B ok
-    style C ok
-    style D critical
-    style F ok
-    style G risk
-    style H gold
-    style I context
-```
+## 5. Valuation and haircuts
 
-## 5. Variants, options & trade-offs
-| Variant | When to pick | When to avoid | Key trade-off axis |
-|---------|--------------|---------------|--------------------|
-| Segregated collateral | Regulatory requirement (FCA, EMIR) | Reduced reusability; higher occupancy cost | Legal safety vs. yield |
-| Rehypothecable collateral | High reuse needed; leverage generation | Counterparty risk; rehypothecation limit; regulatory limit | Reuse vs. risk |
-| Tri-party repo | Transparency, central counterparty | Platform dependency; higher cost | Transparency vs cost |
-| Bilateral repo | Direct control; low cost | Counterparty concentration risk | Cost vs. safety |
-| Haircut-based collateral | Standard for all assets | Lower reuse; higher call frequency | Ratios vs liquidity |
-| Cash collateral | Simple; immediate liquidity | Lower yield; not as capital efficient | Safety vs yield |
-| Direct borrowing | Customized terms; direct counterparty | Higher operational burden | Flexibility vs cost |
+A simplified calculation is:
 
-## 6. Relationships to sibling topics
-- **C2-01 Onboarding:** The collateral agreement and permissions are set during onboarding (collateral eligibility, rehypothecation limits).
-- **C2-11 Borrowing & lending:** Securities lending is a form of collateral-based borrowing; the two are integrated upstream.
-- **C2-12 Reporting:** Collateral usage, reuse, and occupancy are reported to the regulator and client.
-- **C3-02 Client asset rules:** The rehypothecation limit is a regulatory rule that must be observed regardless.
-- **C3-03 MiFID II:** Transaction reporting includes collateral.
+**Recognized collateral value = market value × (1 − haircut)**
 
-## 7. Banking / financial-services context 💳
-A global prime broker has $15bn in segregated client collateral across 8,000 clients. The bank needs to post $3bn to clear derivatives with a CCP. The collateral manager:
-- Identifies $3bn of eligible assets (equities, government bonds, high-liquidity corporate).
-- Applies a 10% haircut, reducing the available amount to $2.7bn.
-- A margin call of $300m is issued for the remainder.
-- The collateral is distributed to the CCP and the bank’s clearing account.
-- During the period, $1.2bn of collateral is rehypothecated to a hedge fund under a tri-party repo.
+If an asset is worth $100 and the applicable haircut is 10%, its recognized value in this simplified example is $90. If an obligation requires $100 of recognized collateral, the provider may need to deliver more than $100 of market value.
 
-If the mark-to-market of the assets drops by 5%, the available collateral drops by $150m, triggering a further margin call.
+Real arrangements may include accrued interest, currency conversion, thresholds, minimum transfer amounts, concentration limits, valuation timing, and dispute procedures. The formula and inputs should come from the relevant agreement and process. A haircut is not a universal measure of safety and does not remove market or counterparty risk.
 
-Failure mode: In 2008, the failure to properly compute haircuts and allocate rehypothecated assets contributed to $1bn in collateral shortfall across prime brokerage desks.
+## 6. Margin calls and disputes
 
-## 8. Reference architecture / worked example
-### Scenario
-A prime broker with $12bn in client assets needs to post collateral for a cleared derivatives book.
+When the agreed collateral value no longer meets the requirement, the party responsible may issue or receive a margin call. The notice should identify the exposure, calculation, amount, currency, due time, and permitted delivery method under the arrangement.
 
-### Decision
-- 70% of collateral is rehypothecated; 30% is held unpledged.
-- The rehypothecation limit is 25% for non-government securities, 50% for government.
-- The collateral manager marks-to-market daily and issues margin calls.
+The receiving party may dispute a valuation or calculation. Teams need a process to compare inputs, meet deadlines where possible, escalate unresolved differences, and keep a record of the decision. A disputed call should not be treated as resolved simply because a message was sent.
 
-### Diagram
-```mermaid
-graph LR
-    classDef service fill:#bfdbfe,stroke:#1e40af
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-    A[Client collateral portfolio]:::service --> B[Collateral manager]:::service
-    B -->|Mark-to-market| C
-    C -->|Haircut| D
-    D -->|Reuse limit check| E
-    E -->|Sufficient| F[Post to CCP]:::critical
-    E -->|Insufficient| G[Margin call]:::critical
-    B -->|Rehypothecation| H[Tri-party repo]:::data
-    style A service
-    style B service
-    style C data
-    style D data
-    style E boundary
-    style F critical
-    style G critical
-    style H data
-```
+## 7. Reuse and client asset considerations
 
-ADR-10: Segmented rehypothecation limits per asset class.
+Reuse rights are not automatic. Before collateral is reused, the firm should confirm that the relevant agreement and applicable rules permit the intended use, that any required consent and disclosure are in place, and that the firm can track the resulting obligation and return requirement.
 
-## 9. Maturity & adoption signals
-- **Adopt when:** the institution has a material number of financing relationships; rehypos are needed for velocity; the regulator requires occupancy controls.
-- **Anti-signals (don't adopt yet):** low rehypothication; no financing book; no regulator requirement.
-- **Common failure modes:**
-  1. Rehypothecation limit exceeded without detection.
-  2. Wrong occupancy calculation due to excluded assets.
-  3. Returned collateral not available due to delayed release.
+Segregation, client asset protections, and reuse restrictions differ by product, legal entity, client type, and jurisdiction. Avoid assuming a single percentage limit or a universal consent rule. The legal and compliance teams should confirm the applicable requirements for the actual arrangement.
 
-## 10. Common confusions — the “don't mix” list
-| Often confused | Real distinction |
-|----------------|----------------|
-| Collateral vs securities lending | Collateral = security for a loan; securities lending = a separate two-way loan. |
-| Rehypothecation vs reuse | Rehypothecation = pledging received collateral to a third party; reuse = broader term including rehypothecation and substitution. |
-| Haircut vs margin | Haircut = reduction; margin = residual after haircut. |
-| Pledge vs collateral | A pledge is an act; collateral is the asset. |
+## 8. Operational records and controls
 
-## 11. Tools & standards to know
-- **Standards/IR:** EMIR Collateral Management; Basel III LCR; CSDR Client Assets; JSCC, DTC; FCP / ECP.
-- **Common tooling:** Collateral management platform, valuation engine, occupancy engine, margin call engine.
-- **Mandatory reading:** EMIR; CSCR; CSD; CCP; Repo market guidelines.
+Useful records commonly include:
 
-## 12. ADR template (ready to fill in)
-```markdown
-# ADR-10: Segmented rehypothecation limits per asset class
-## Status
-Accepted
+- the governing agreement and eligible-asset schedule;
+- the exposure and collateral calculations, including valuation time and inputs;
+- instructions, confirmations, and settlement status;
+- the account or location holding the collateral;
+- substitutions, reuse, and release activity where applicable;
+- margin calls, disputes, and resolution evidence; and
+- reconciliations between internal records and counterparties or service providers.
 
-## Context
-Prime broker with $12bn in client assets; need to meet CCP collateral needs.
+Controls should address authorization, duplicate or incorrect movements, timely processing, access to sensitive data, exception ownership, and reconciliation. The specific design should match the transaction and the firm’s obligations.
 
-## Decision
-- 25% for non-government; 50% for government.
-- Daily mark-to-market; margin calls.
+## 9. Common sources of trouble
 
-## Consequences
-- Positive: reuse, compliance; Negative: repo dependency.
-- ...
+- **Wrong eligibility rules:** The system accepts an asset that the agreement does not permit.
+- **Stale or inconsistent prices:** Parties calculate different collateral values.
+- **Missed deadlines:** A valid call or return is processed too late.
+- **Unclear location or status:** Records do not show whether assets are available, pledged, or in transit.
+- **Untracked reuse:** The firm cannot connect reused assets to the obligations created by that reuse.
+- **Weak release process:** Collateral remains encumbered after it should be returned, or is released before the obligation permits.
+- **Spreadsheet dependence:** Critical calculations or approvals are difficult to reproduce and audit.
 
-## Alternatives considered
-1. Uniform 25% limit — higher safety but lower reuse.
-```
+## 10. Example
 
-## 13. Practice — apply it
-1. **Recall:** define the collateral management lifecycle in 2 min without notes.
-2. **Model:** map the data flow from custody to valuation to CCP to release.
-3. **ADR:** write a decision on integrating an automated collateral valuation engine.
-4. **Defend:** roleplay explaining rehypothecation to a non-technical CRO.
+Assume an agreement requires $100 of recognized collateral. A security with a market value of $120 is eligible and has a 10% haircut. Its simplified recognized value is $108, so it exceeds the requirement by $8. If the value later falls, or the exposure rises, the parties recalculate under their agreed process. Whether the excess can be returned, whether another asset can be substituted, and when a margin call is due depend on the agreement.
+
+This is an arithmetic illustration only. It does not describe a specific client, contract, market rule, or regulatory limit.
+
+## 11. Relationship to nearby topics
+
+- **Securities lending and repo:** These are transactions that may involve collateral, but the transaction itself is distinct from the collateral-management process.
+- **Custody and safekeeping:** Custody records and safeguards assets; collateral processing tracks the rights, movements, and obligations associated with assets provided as security.
+- **Settlement:** Delivering collateral may require a securities or cash movement through a settlement process.
+- **Liquidity management:** A margin call can create a need for cash or eligible securities by a specific deadline.
+
+## 12. Questions to ask about a process
+
+1. Which obligation is the collateral supporting?
+2. Which assets are eligible, and who maintains that list?
+3. How are price, haircut, currency, and exposure determined?
+4. Who sends and receives calls, and how are disputes handled?
+5. Where is the collateral held, and can it be reused or substituted?
+6. What event permits release, and how is return confirmed?
+7. Which records and reconciliations show the full lifecycle?
 
 ## Summary
-Collateral management is where the custody balance sheet meets the trading book. It is the control surface that determines how much of client capital is locked, how much is available, and how much is re-deployed.
+
+Collateral management coordinates the assets and records used to support financial obligations. Reliable processes connect the agreement to eligibility, valuation, movement, monitoring, exceptions, and return. Reuse and client-asset treatment require particular care because rights and rules depend on the arrangement and jurisdiction.
 
 ---
-**Status:** ☐ Not started · ☐ In progress · ✅ Covered
-*Last updated: 2026-09-14*
-
----
-**One diagram required. Both brief + detail must exist with ≥1 mermaid each before ✓.**
+**Status:** ☐ Not started · ☐ In progress · ☐ Reviewed
