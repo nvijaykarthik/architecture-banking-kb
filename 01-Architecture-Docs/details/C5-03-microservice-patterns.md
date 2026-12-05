@@ -25,7 +25,7 @@ A monolith can be fast to ship but slow to evolve. Conversely, a “many tiny se
 | Event Sourcing | Persist state as immutably ordered events; reconstruct current state by replaying. |
 | CQRS | Command Query Responsibility Segregation—separate write and read models. |
 | Saga | Orchestrated all-or-nothing transaction of local transactions + compensations. |
-| Outbox | In-process table guaranteeing exactly-once outbound event emission. |
+| Outbox | A local table records an event intent in the same transaction as a business change; a relay may publish more than once, so consumers should handle duplicates. |
 
 ## 4. How it works (architecture / mechanism)
 ### 4.1 Diagram A — Strangler Fig migration timeline (highlight decision/causality = green, risk = red)
@@ -81,7 +81,7 @@ A global cooperative bank modernized its **wealth-management platform** via the 
 
 A **Saga** orchestrates a **wire-transfer** request across Fraud (stellar), AML (chain-age), and Clearing (real-time gross settlement). Overdraft risk triggers a compensating *reversal* event; if AML enrichment times out after 30 seconds, the saga transitions to a *manual-review* state, keeping the system from OOM or dead-lock.
 
-An **Outbox** table in the Provisioning service guarantees that a *customer-kyc-verified* event is emitted exactly once, satisfying the DORA requirement for incident-response telemetry proof.
+An **outbox** table can atomically record a business change and an event intent in the same local transaction. A relay may publish the event more than once, so consumers should be idempotent. This is a delivery reliability pattern; it does not by itself satisfy a regulatory requirement.
 
 ## 8. Reference architecture / worked example
 **Problem:** A mortgage-origination monolith needs to expose a JSON API to a new consumer-facing mobile app without interrupting the 15,000 T24 terminal sessions.

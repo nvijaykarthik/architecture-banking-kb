@@ -122,7 +122,7 @@ In banking, value-stream mapping is used for:
 - **Settlement & custody:** DVP (delivery versus payment), trade finance documentary processing.
 - **Wealth:** Onboarding to advisory platforms, asset-allocation rebalancing, fund-management portfolio review.
 
-**Regulation-linked:** DORA requires 72-hour incident reporting from ICT service providers, implying that the *value stream* for incident management must be designed for rapid, auditable flow. PSD2 requires TTP (trust-and-traceability-provider) verification, meaning the value stream for API access must include identity verification, trust registration, and audit logging as value-adding steps.
+**Regulation-linked:** Where DORA or other rules apply, map the actual incident-management and reporting obligations to accountable roles, decision points, evidence, and handoffs in the value stream. Do not assume one reporting deadline applies to every incident or provider. PSD2/Open Banking obligations also depend on the applicable jurisdiction and service; validate the control steps with Compliance rather than treating an invented “TTP” role as a requirement.
 
 Specific example: A US community bank mapped its "Mortgage Loan Origination" value stream and found:
 - **Wait time:** 34 days (ID verification via postal service, manual appraisal routing).

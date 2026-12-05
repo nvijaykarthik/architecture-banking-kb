@@ -1,4 +1,4 @@
-# C4-?? architectural styles — BRIEF
+# [C4-01] Architectural Styles — BRIEF
 
 > **Category:** C4 — System & Software Design · **Difficulty:** ● · **Banking-relevant:** yes
 > **One-liner:** _Architectural styles are repeatable patterns of structural organization (e.g., layered, microservices, event-driven) that provide a vocabulary for describing, comparing, and evolving software systems._
@@ -39,7 +39,7 @@ graph LR
 
 ## Banking 💳 example
 
-A global retail bank operates a **legacy core** (COBOL mainframe) and acquired three **neobank mobile apps** in two years. The EA recommends a **strangler fig** style for the core (keeping stable, wrapping new APIs) and **microservices** for the acquisitions. The critical trade-off: PII-heavy KYC must remain on-premise for GDPR Art. 45, while digital identity can run in a hybrid cloud microservices style, giving the bank a **cloud-native payments** capability without migrating all risk data.
+A retail bank modernizes a legacy core while integrating acquired digital channels. A strangler approach can move selected capabilities behind stable interfaces while the core remains authoritative. Data placement and transfer decisions require a jurisdiction- and data-specific assessment; GDPR Article 45 concerns transfers to third countries and does not itself require all EU personal data to stay on-premises.
 
 ## Common confusions (don't mix these up)
 

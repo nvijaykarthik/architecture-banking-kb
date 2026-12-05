@@ -8,14 +8,11 @@
 ---
 
 ## 1. Precise definition
-**Enterprise Integration Patterns (EIP)** are 66 patterns described by Gregor Hohpe and Bobby Woolf in *Enterprise Integration Patterns* (2003). Each pattern addresses a specific integration problem—routing, transformation, mediation, or delivery semantics—across heterogeneous systems.
-
-**Process-Aware Application (PAA) / Process-Aware Message Broker (PNG)** extends EIP by adding process-awareness: each message carries workflow context, and the broker can enforce process-level invariants (e.g., a message cannot arrive out of sequence).
+**Enterprise Integration Patterns (EIP)** are named solutions to recurring messaging and integration problems, catalogued by Gregor Hohpe and Bobby Woolf in *Enterprise Integration Patterns* (2003). Examples cover message construction, channels, routing, transformation, endpoints, and system management. The catalog is a vocabulary, not a requirement to use a broker or a fixed set of patterns.
 
 Key references:
 - *Enterprise Integration Patterns* (Hohpe & Woolf, 2003).
 - *Enterprise Integration Patterns with .NET* (Gama, 2009).
-- *Process-Aware Message Broker* (Ptolemaios, 2007; Singhal & Ellahham, 2007).
 
 ## 2. Why it exists (problem it solves)
 Banking architectures have always been heterogeneous. Mainframes (IBM z/OS COBOL) coexist with mid-tier CICS, NPS, and T24; third-party clients (Visa, SWIFT, CHIPS) send IDocs and MT messages; new middleware is Java, Python, or FaaS; New Zealand banks use BSP; German banks use E-Postbank DSB; UK banks use Payments Service.
@@ -25,17 +22,16 @@ Without EIP, integration means **hand-written IDoc→JSON→proto converters** o
 ## 3. Core concepts & vocabulary
 | Term | Precise meaning |
 |------|-----------------|
-| EIP | 66+ message-routing / transformation / delivery patterns for integration middleware. |
-| PAA / PNG | Process-aware extensions that add sequencing, correlation, and workflow state to message flows. |
+| EIP | Patterns for recurring problems in message-based integration. |
 | Message Router | Decisions based on *where to send next*; Channel, Recipient List, Scatter-Gather. |
 | Message Translator | Decisions based on *what to change*; Normalizer, Canonical Data Model, Enricher. |
 | Content-Based Router | Route based on payload semantics; not just a channel number. |
 | Process Manager | Orchestrates a long-running process; uses messages as coordination events. |
-| Guaranteed Delivery | At-least-once, exactly-once, or not-at-all semantics via Retry, Dead-Letter Channel, Redirect. |
+| Guaranteed Delivery | Use durable delivery, retry, and dead-letter handling to reduce message loss; duplicates and end-to-end effects still need explicit handling. |
 | Content Enricher | Looks up/injects missing data from a secondary source before persistence. |
 | Claim Checker | Validates a business rule; rejects or quarantines messages that fail. |
 | Canonical Data Model (CDM) | A simplified composition of all participants' data models; intermediate format. |
-| Interacting with PAA | Uses process IDs, correlation tokens, and sequence enforces; enables state recovery after crashes. |
+| Correlation identifier | Associates related messages or replies with a conversation or request. |
 
 ## 4. How it works (architecture / mechanism)
 ### 4.1 Diagram A — EIP taxonomy with critical + context (highlighting load-bearing = amber)

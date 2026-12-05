@@ -9,20 +9,17 @@
 
 ## 1. Precise definition
 
-A **distributed system** is a collection of autonomous computing nodes that coordinate by exchanging messages over a network. The *defining properties* (as per **Leslie Lamport**, 1978; **Barbara Liskov**, 1982) are:
+A **distributed system** is a collection of computing nodes that coordinate by exchanging messages over a network. Useful design characteristics include:
 
 1. **Autonomy:** Nodes operate independently and can fail without halting the entire system.
-2. **Asynchrony:** No globally accurate notion of time; message delivery order is unspecified.
+2. **Asynchrony:** There may be no globally accurate clock, and message delivery can be delayed or reordered.
 3. **Partial failure:** Any component (network, node, storage) may fail independently at any point.
 
-> The "network is the new shared memory" axiom: in distributed systems, communication replaces memory access as the primary abstraction.
+Network communication is not equivalent to local memory access: it has variable latency, can fail, and requires explicit protocols.
 
-**CAP Theorem** (Gilbert & Lynch, 2002): In the presence of network partitions, a distributed data store can guarantee at most two of the following:
-- **Consistency (C):** Every read receives the most recent write or an error.
-- **Availability (A):** Every request receives a (non-error) response.
-- **Partition Tolerance (P):** The system continues to operate despite arbitrary message loss or delay.
+**CAP Theorem** (Gilbert & Lynch, 2002): For a replicated service, when a network partition occurs, it cannot guarantee both linearizable consistency and availability for every request. CAP availability means every request to a non-failing node eventually receives a response; it is not the same as a service-level availability percentage.
 
-Since partitions are inevitable in wide-area networks, the trade-off is effectively **C vs A** in the presence of P.
+Partition tolerance is a practical requirement for networked systems; the relevant choice is how each operation behaves during a partition. “CP” and “AP” are shorthand descriptions, not universal labels for an entire application.
 
 > **Sources:** Lamport L. *Time, Clocks, and the Ordering of Events in a Distributed System* (1978); Gilbert S. & Lynch N. *Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services* (2002).
 
@@ -30,7 +27,7 @@ Since partitions are inevitable in wide-area networks, the trade-off is effectiv
 
 Before distributed systems, software fit in a single datacenter or on a single mainframe. Banking encountered three pressures:
 
-1. **Geographic regulation:** The **European Banking Authority (EBA)** and **Reserve Bank of India (RBI)** mandate that *payment infrastructure* must reside in-region for data sovereignty.
+1. **Location and regulatory constraints:** Applicable laws, supervisory expectations, contracts, and data classifications can constrain where data is stored or processed. Requirements vary by jurisdiction and data type; they do not universally require geographically distributed infrastructure.
 2. **Fault isolation:** A London flood or a Mumbai earthquake cannot bring down payments to Singapore and Tokyo.
 3. **Scale:** 5B+ payment transactions/month global retail banking (e.g., Mastercard, Visa, or a global wholesale payment platform) far exceeds single-node throughput.
 
@@ -38,7 +35,7 @@ Without distributed architecture, banks would suffer:
 
 - **Single point of failure (SPOF):** A datacentre outage halts all clearance and settlement.
 - **Vendor lock-in:** A single-region cloud provider becomes a strategic dependency.
-- **Regulatory non-compliance:** GDPR Art. 45 requires data to stay within EU; a UK-only system serving multinational customers violates this.
+- **Regulatory and contractual exposure:** cross-border processing may trigger transfer, localization, supervisory, or contractual requirements; assess the actual data and jurisdictions rather than assuming a blanket residency rule.
 
 ## 3. Core concepts & vocabulary
 
@@ -48,8 +45,8 @@ Without distributed architecture, banks would suffer:
 | **Session** | A stateful interaction between a client and a server across untrusted network. |
 | **Message / RPC** | The primitive of distribution; synchronous (REST, gRPC) vs asynchronous (Kafka, SQS). |
 | **Partition tolerance** | The system remains operational despite network partitions. |
-| **CP vs AP vs CA** | Consistency+Partition-tolerance, Availability+Partition-tolerance, Consistency+Availability (only achievable without partitions). |
-| **Byzantine fault** | A node behaves arbitrarily (malicious or crashed-recover) rather than crashing cleanly. |
+| **CP / AP shorthand** | Describes a replicated design’s consistency or availability choice during a partition; it is not an all-purpose system classification. |
+| **Byzantine fault** | A node behaves arbitrarily or maliciously rather than simply stopping or returning an error. |
 | **Idempotency** | An operation that, when applied multiple times, has the same effect as if applied once. |
 | **Linearizability** | A concurrency model where operations appear to occur instantaneously at a single point between invocation and response. |
 
@@ -97,9 +94,8 @@ flowchart LR
 Distributed systems rely on three *families of mechanisms*:
 
 1. **Consensus & Replication:**
-   - **Raft** (preferred in banking for its understandability) for CP ledgers (payment clearing, settlement).
-   - **Paxos** for systems requiring higher liveness guarantees.
-   - Quorum reads/writes ensure that a majority of nodes agree.
+   - Consensus protocols such as Raft or Paxos can replicate state across nodes and preserve specified safety properties.
+   - Quorum design, placement, and failure assumptions determine which operations can progress; no protocol removes latency or availability trade-offs.
 
 2. **Partition Tolerance Patterns:**
    - **Circuit breaker:** If a downstream service (e.g., FX rate) times out 50% of the time, fail fast rather than propagate latency.
@@ -107,18 +103,18 @@ Distributed systems rely on three *families of mechanisms*:
    - **Timeout & retry:** Exponential backoff with jitter; never retry idempotently non-idempotent operations.
 
 3. **Consistency Management:**
-   - **CP paths:** Payment ledger = **Raft-based** or **Paxos-based** consensus; reads/writes require quorum; returns 500s on partition rather than diverging.
-   - **AP paths:** Fraud scoring is *eventually consistent*; a 30-second delay in stale fraud score does not violate PCI-DSS or PSD2; the system remains available.
-   - **Slo-controlling API:** The EA sets *latency SLOs* per path (CP path < 50 ms in non-partition, 500 ms under partition; AP path < 100 ms).
+   - **Ledger paths:** Preserve accounting invariants and define explicitly whether writes fail, queue, or route to an independent authority when quorum is unavailable.
+   - **Analytical paths:** A fraud score or read model may tolerate bounded staleness only when the risk policy and fallback behavior permit it. No general claim that a regulation makes a particular staleness acceptable.
+   - **Service objectives:** Set latency, freshness, and availability objectives from measured workload and business impact rather than assuming universal thresholds.
 
 ## 5. Variants, options & trade-offs
 
 | Pattern / Mechanism | When to pick | When to avoid | Key trade-off axis |
 |---------------------|--------------|---------------|--------------------|
-| **Raft-based CP** | Payment ledger, AML transaction monitoring | < 3 nodes, cost-sensitive, single region acceptable | *Safety vs availability* |
-| **AP with eventual consistency** | Fraud scoring, recommendation engines | Real-time settlement, regulatory CRR reporting | *Availability vs immediate correctness* |
-| **Byzantine-fault tolerance (BFT)** | MPC multi-cloud key issuance, critical-path signing | < 5 regions, cost > 2x Raft | *Security vs cost & complexity* |
-| **CAP re-visited: CA (no partition)** | In-memory cache, local session store | Wide-area deployment | *Materiality: not a real distributed system* |
+| **Consensus-backed replication** | Operations that need a defined ordering or single authoritative state | Workloads whose latency or partition behavior cannot meet requirements | *Consistency vs progress during failure* |
+| **Asynchronous replication** | Read models, analytics, and workflows that tolerate bounded lag | Operations requiring immediate cross-replica agreement | *Availability/latency vs freshness* |
+| **Byzantine-fault tolerance (BFT)** | A threat model includes arbitrary or malicious node behavior | Ordinary crash-fault workloads where complexity is not justified | *Adversarial resilience vs cost and complexity* |
+| **Single-site deployment** | Small, low-criticality workloads with accepted recovery objectives | Workloads needing geographic availability or disaster recovery | *Simplicity vs failure-domain exposure* |
 | **Edge distribution** (CDN, edge nodes) | Static KYC documents, non-sensitive marketing | UPI push notifications, real-time balance | *Latency vs data sensitivity* |
 
 ## 6. Relationships to sibling topics
@@ -143,23 +139,21 @@ A **global retail bank** operates in 18 countries, processing **5B+ transactions
 | **KYC identity proofs** | S3 / MinIO in each region | **AP (read-optimized)** | Data is replicated asymm; updates propagated asynchronously; stale read under rare race acceptable. |
 | **Authorization / 3D Secure 2.0** | 2 replicas per region + circuit breaker | **CP under quorum** | Must be available; if quorum lost, fail to fallback 3D Secure 1.0.2 |
 
-### Regulatory tie-in
-- **DORA (EU Digital Operational Resilience Act):** Requires ICT risk management for *digital operational resilience*; distributed systems must be *tested* for failure modes including network partitions (DORA Art. 11, 14).
-- **RBI (India) cybersecurity framework:** Mandates *isolation of payment systems*; no payment node may share infrastructure with a non-payments workload.
-- **PCI-DSS v4.0:** Ability to establish *a logical and physical separation* between payment and non-payment environments; distributed firewalling and segmentation support this.
+### Regulatory and control considerations
+Applicable requirements depend on the institution, service, jurisdiction, and data scope. Map resilience, security, data-location, and third-party obligations to controls with Compliance and Legal; do not infer that a regulation mandates a specific topology. Segmentation and recovery testing can support control objectives when required by the applicable standard.
 
 ## 8. Reference architecture / worked example
 
 ### Problem
-During a **simulated regional datacentre failure** (London DRDC), the bank's EU card payments spike caused the **fraud scoring** AP cluster to experience 300% traffic. The circuit breaker was *not* configured; the scoring service's CPU saturated, and 150ms-latency timeouts cascaded to the authorization path, causing 2% of EU transactions to fail (within the PCI-DSS 3% ~12-hour outage limit).
+A regional failover exercise reveals that increased traffic saturates the fraud-scoring dependency and causes timeouts on the authorization path. The bank has not agreed on safe behavior when scoring is slow or unavailable.
 
 ### Decision
 Implement **triple-factor circuit breaking** and **priority-based bulkheads**:
 
-1. **Circuit breaker:** 503s after 5 consecutive > 1s timeouts.
-2. **Bulkhead:** Auth gets its own CPU pool (30%); fraud is throttled to 20% between 06:00–22:00.
-3. **Timeout:** 200ms for fraud; fallback to *static low-risk score* (AP) rather than hard failure.
-4. **Chaos test:** Run Gremlin or Chaos Mesh on London region weekly.
+1. Set a timeout and concurrency limit from measured latency and capacity objectives.
+2. Isolate authorization resources from analytics and scoring workloads.
+3. Define a risk-approved fallback or fail-closed behavior for unavailable scoring; do not assume a static score is safe.
+4. Repeat recovery and failure-injection exercises and retain evidence of results and remediation.
 
 ### ADR
 
@@ -167,23 +161,22 @@ Implement **triple-factor circuit breaking** and **priority-based bulkheads**:
 # ADR-051: Enforce CP authorization and AP fraud with circuit breaking
 
 ## Status
-Accepted
+Proposed
 
 ## Context
-- During London DRDC test, fraud scoring overload caused 2% authorization failures.
-- PCI-DSS 3% outage limit is close; 2024 hardening is required.
-- Fraud scoring is AP; authorization must be CP.
+- A regional failover exercise exposed cascading timeouts from fraud scoring into authorization.
+- The acceptable fallback depends on fraud risk policy and business approval.
 
 ## Decision
 1. Deploy Envoy with RateLimitService for bulkheads.
-2. Circuit-break fraud scoring after 5x 1s timeout; return 200 + stale-score flag.
-3. Route all EU traffic through Dublin/Mumbai fallback via DNS failover.
-4. Add weekly Gremlin chaos test: partition London ↔ Dublin for 1h.
+2. Apply a bounded timeout and return an explicit unavailable/stale status when permitted by policy.
+3. Route only to approved recovery regions that meet data-location and service objectives.
+4. Exercise regional and dependency failures on an agreed schedule and track corrective actions.
 
 ## Consequences
-- Positive: Auth never blocks on fraud overload; 0% PCI-DSS outages.
-- Negative: 30s stale fraud scores may allow low-risk fraud through; accept under PSD2 fraud-chargeback liability.
-- Positive: Chaos tests prove DORA Art. 11 resilience evidence.
+- Positive: Scoring overload is isolated from authorization.
+- Negative: A degraded scoring path can increase fraud exposure or reduce approvals; Risk must approve its use and thresholds.
+- Evidence: Exercise results support operational resilience assurance but do not by themselves establish regulatory compliance.
 
 ## Alternatives considered
 1. **Higher-cardinality fraud replicas:** Would increase cost 3x; rejected.
@@ -214,7 +207,7 @@ graph TD
 - **Common failure modes:**
   1. **Split-brain deadlock:** Two Raft leaders both believe they are primary after a network partition; coordinator writes diverge.
   2. **Timeout cascade / thundering herd:** 100k clients rediscover a cached rate limit after it expires at the same millisecond.
-  3. **Data residency leakage:** A YugabyteDB cluster spans a US and an EU region; GDPR Art. 45 is violated.
+  3. **Data-location or transfer breach:** Replication crosses a jurisdictional boundary without the required assessment, safeguards, or approval for the data involved.
 
 ## 10. Common confusions — the "don't mix" list
 

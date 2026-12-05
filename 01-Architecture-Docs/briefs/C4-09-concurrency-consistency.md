@@ -1,71 +1,56 @@
-# C4-?? concurrency & consistency — BRIEF
+# [C4-09] Concurrency and Consistency — BRIEF
 
-> **Category:** C4 — System & Software Design · **Difficulty:** ●● · **Banking-relevant:** yes
-> **One-liner:** _Concurrency and consistency are the twin constraints in banking: concurrency models (locks, MVCC, CRDTs) enable parallel reads/writes, while consistency models (strong, eventual, causal) determine whether a £10M trade or a 50,000 P2P transfer sees the *right* *state* *at* *the* *right* *time*._
-> **Why an EA cares:** _A concurrency bug in the core ledger can double-spend; a consistency anomaly in fraud monitoring can miss a ring; the EA must match *each* *transaction* *type* to a *correct* *consistency* *and* *concurrency* *model* and mandate *idempotency* everywhere._
+> **Category:** C4 — System & Software Design · **Difficulty:** ○ advanced · **Banking-relevant:** yes
+> **One-liner:** Concurrency describes overlapping operations; consistency describes the guarantees those operations receive when they read and update shared state.
+> **Why an EA cares:** A balance update, payment retry, and analytical read may need different guarantees. The architecture must preserve business invariants while meeting latency and availability objectives.
 
 ## Quick definition
 
-**Concurrency** is the ability of a system to *exceed* *1* *thread* *where* *multiple* *threads* *access* *the* *same* *data* *concurrently*; it is *managed* by *control structures* (locks, MVCC, optimistic concurrency, CRDTs). **Consistency** is the property that *a read* *returns* *the* *most *recent* *write* *or* *a* *guaranteed* *state*; a *concurrency model* *enforces* *consistency*.
+**Concurrency** is the execution of multiple operations whose time intervals overlap. **Consistency** describes how reads observe writes across operations or replicas. Concurrency control mechanisms such as transactions, locks, and version checks help preserve data invariants; they do not by themselves define the consistency guarantee of a distributed system.
 
 ## Key ideas / terms
 
-- **ACID / BASE:** ACID = atomicity, consistency, isolation, durability (CP, ledger); BASE = basically available, soft state, eventual consistency (AP, analytics).
-- **MVCC:** Multi-version concurrency control; *each read sees a snapshot*; reader-writer *no-block*.
-- **CRDT:** Conflict-free replicated data type; *converges* *without* *coordination*; used in *event-driven* *AP* *systems*.
-- **Linearizability:** *Operations* *appear* *to* *occur* *at* *a* *single* *instant*; the *gold standard* for *payment* *ledger*.
-- **Causality:** Weaker than *linearizability*; *read-your-writes* and *monotonic reads*; used in *user-facing* *features*.
-- **Idempotency:** *An* *operation* that *can* *be* *applied* *multiple* *times* *with* *the* *same* *result*; *the* *only* *safe* *pattern* for *retries*.
+- **Isolation:** The degree to which concurrent database transactions interfere with one another.
+- **Linearizability:** Each operation appears to take effect atomically at some point between its invocation and response.
+- **Serializability:** A transaction outcome is equivalent to some serial ordering of committed transactions.
+- **MVCC:** Stores multiple row versions so transactions can read a consistent snapshot while writes proceed.
+- **Optimistic concurrency:** Detects conflicting updates at commit, often with a version number or conditional write.
+- **Idempotency:** Repeating the same logical request does not repeat its effect; useful for safe retries.
 
 ## The mental model
 
-In a banking system, *transactions* and *users* *run* *in* *parallel* 24/7. The *ledger* *locks* *the* *account* *record* *on* *every* *debit*; an *omission* *that* *does* *not* *lock* *it* creates a *race* *condition* where *two* *10* *million* *LTC* *transactions* *can* *deduct* *the* *same* *balance*. The *EA* *must* *map* *every* *transaction* *to* *a* *correct* *lock* *scope* and *consistency* *level* at *design* *time*.
+Start with the business invariant, such as “a debit must not spend funds twice.” Choose a transaction or coordination mechanism that protects it. Separately define what other readers may observe and how the system behaves when a node or network is unavailable.
 
-## One diagram (mandatory)
+## One diagram
 
 ```mermaid
-graph LR
+flowchart LR
     classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:1px
     classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    classDef ok fill:#a7f3d0,stroke:#065f46
-
-    Client1[Client A: Read Account]:::context --> MVCC[r/w: MVCC Snapshot]:::decision
-    Client2[Client B: Debit £10M]:::context --> Lock[(Lock: Row Version)]:::critical
-    MVCC --> State1[Consistent State: A_0]:::ok
-    Lock --> State2[Account: A_0 → -10M]:::ok
-    MVCC --> Final[CP Ledger: Raft Overwrite]:::critical
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Request[Concurrent debit requests]:::context --> Txn[Atomic transaction<br/>check and update balance]:::critical
+    Txn -->|commit| Ledger[(Authoritative ledger)]:::critical
+    Ledger -->|replicate asynchronously| View[Read model<br/>bounded staleness]:::decision
 ```
 
 ## When to use / when NOT to use
 
-- ✅ **Use when:** *Transactions* *are* *concurrent* *and* *must* *not* *lose* *data*; *high* *integrity* *is* *required* (ledger, settlement).
-- ⚠️ **Avoid when:** *Reads* *are* *99%* *with* *no* *write*; use *eventual* *consistency* (read models, ML feature store).
+- ✅ **Use when:** Multiple requests can update shared state, retries can duplicate effects, or replicas serve reads.
+- ⚠️ **Avoid when:** Do not add distributed coordination where a single process or database transaction already meets the requirement; coordination adds latency and failure modes.
 
-## Banking 💳 example
+## Banking example
 
-A **global securities firm** requires:
+A transfer must debit one account and credit another atomically within the authoritative ledger. A mobile balance view may be served from a read model with a documented freshness target, provided the UI does not present a stale value as an authoritative available balance.
 
-- **Trading engine:** *Raft* *cluster* with *MVCC* *and* *pessimistic* *row* *locks* *occur* on *order* *border*; *linearizable* *across* *all* *nodes*.
-- **APB/Monitoring:** *Read-only* *view* over *Kafka* *topic* *with* *CRDT* *counters*; *eventual* *consistency* *acceptable*; *10-second* *staleness* *tolerated.
-- **Fraud:** *Event-sourced* `FraudAlert` * subscribed* *by* *15* *SGRE* *workers*; *idempotent* *deduhlation* *via* *ding+2* *v2* *schema*; *STALENESS* *15* *seconds* *tolerated*.
-- **Settlement:** *No concurrency model possible* *without* *global* *consistency*; *single* *CP* *path*; *never* *async*.
+## Common confusions
 
-## Common confusions (don't mix these up)
-
-- **Consistency vs concurrency:** *Consistency* = *what* *state* *is* *visible*; *concurrency* = *how* *many* *threads* *run* *in* *parallel.
-- **MVCC vs optimistic:** *MVCC* *is* *a* *concurrency* *control* *method*; *optimistic* *concurrency* *control* *is* *a* *strategy*; *MVCC* *is* *optimistic* *when* *using* *version* *checking.
-- **Idempotency vs exactly-once:** *Idempotency* = *safe* *to* *retry*; *exactly-once* = *no* *duplicate* *delivery*;
-  *Kafka* *provides* *at-least-once*; *idempotency* *is* *the* *mechanism*.
+- **Concurrency vs consistency:** overlapping execution vs guarantees about visible state.
+- **Serializability vs linearizability:** transaction ordering vs real-time ordering of individual operations.
+- **Idempotency vs exactly-once delivery:** safe repeated effects vs a delivery guarantee; idempotency is commonly used to handle at-least-once delivery.
 
 ## Interview / recall prompt
 
-_"Explain concurrency and consistency in 2 minutes without notes."_ →
-
-- *Concurrency* = *multiple* *threads* *accessing* *shared* *data*; *consistency* = *read* *sees* *the* *right* *state.
-- *Banking* *requires* *CP* *concurrency* *for* *the* *ledger*; *AP* *for* *analytics* *and* *fraud.
-- *Idempotency* *is* *the* *only* *safe* *pattern* *for* *retries; *duplicate* *checks* *are* *built* *in* *to* *every* *async* *path.
-- *MVCC* *is* *the* *default* *pattern* *for* *read-heavy* *apps; *row locks for* *low-latency* *debit.
+Explain the invariant first, then identify the transaction boundary, the consistency guarantee, and the failure/retry behavior. Mention one read path that may tolerate bounded staleness and how that staleness is communicated.
 
 ---
-**Status:** ☐ Not started · See detail doc: `../details/C4-09-concurrency-consistency.md`
+**Status:** ☐ Not started · See detail doc: `[details/C4-09-concurrency-consistency.md](../details/C4-09-concurrency-consistency.md)`

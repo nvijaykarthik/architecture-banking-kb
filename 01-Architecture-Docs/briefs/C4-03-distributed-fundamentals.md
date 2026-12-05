@@ -1,25 +1,25 @@
-# C4-?? distributed fundamentals — BRIEF
+# [C4-03] Distributed Systems Fundamentals — BRIEF
 
 > **Category:** C4 — System & Software Design · **Difficulty:** ●● · **Banking-relevant:** yes
-> **One-liner:** _Distributed systems are collections of autonomous computers that communicate via a network to achieve a common goal; in banking, they are the default because regulatory mandates require geographic distribution, fault isolation, and multi-region resilience._
-> **Why an EA cares:** _Every endpoint, every cloud region, and every message broker is a new blast radius. The EA must enforce chaos-engineering, circuit-breaking, and network-partition awareness to keep payments and core banking functional during regional outages._
+> **One-liner:** A distributed system has components running on networked computers that coordinate through messages and can fail independently.
+> **Why an EA cares:** Distribution can improve scale and fault isolation, but it adds latency, partial failure, and consistency choices that must reflect business requirements.
 
 ## Quick definition
 
-A **distributed system** is a system whose components are located on different networked computers, which communicate and coordinate their actions by passing messages. The defining properties are *autonomy*, *asynchrony*, and *partial failure*: subsystems can fail independently, network delays are unbounded, and components cannot share memory. In banking, “distributed” is not a choice—it is a regulatory and geographic necessity.
+A **distributed system** is a system whose components run on networked computers and coordinate by passing messages. Components can fail independently, and network delay or loss must be treated as normal design conditions. Distribution is a design choice driven by scale, availability, latency, and organizational needs; regulations may constrain location or resilience but do not universally require a distributed design.
 
 ## Key ideas / terms
 
 - **Node / process:** An autonomous runtime (VM, container, function) executing a component.
 - **Message / RPC:** The primitive of distribution; sync (RPC/REST) vs async (event/message).
 - **Partition tolerance:** The system must operate even when the network partitions; CAP theorem.
-- **CAP theorem:** Consistency, Availability, Partition Tolerance—pick any two.
+- **CAP theorem:** During a network partition, a replicated service must trade off linearizable consistency against availability for affected operations. CAP is not a general “pick any two” menu.
 - **Byzantine fault:** A node or the network behaves arbitrarily; relevant for MPC, fraud detection.
 - **Idempotency:** An operation that can be applied multiple times with the same result; essential for async retries.
 
 ## The mental model
 
-Imagine a **branchless bank** with 200 million mobile users in India and 50 million in the EU. The **core ledger** must be consistent; the **fraud service** can be eventually consistent; the **KYC pipeline** must tolerate a slow upstream identity provider. Distributed architecture means *not everything works the same way*. The EA decides *which* services can tolerate partition and *which* must be linearizable.
+Imagine a bank with mobile, payment, and fraud services deployed across failure domains. The ledger may require strong transactional guarantees, while some analytical views can tolerate bounded staleness. These choices are made per operation and business invariant; a whole service is not automatically “CP” or “AP.”
 
 ## One diagram (mandatory)
 
@@ -43,15 +43,15 @@ graph LR
 
 ## Banking 💳 example
 
-A **global payments platform** processes 5B transactions/month across 18 countries. During the 2024 London-datacentre outage, London-bound transactions were *circuit-broken* and re-routed to Dublin (≤ 200 ms latency penalty). The EA mandated:
+For a payment platform, architects should determine which traffic can fail over, what data may cross borders, and how much staleness or unavailability each operation can tolerate. For example:
 
-- **CAP:** for the payment ledger, *Consistency + Partition Tolerance* (CP); the ledger must never double-spend, even if it goes read-only during a partition.
-- **CAP:** for the fraud-scoring analytics, *Availability + Partition Tolerance* (AP); a 5-minute stale score is acceptable, but the engine must remain online.
-- **Byzantine resilience:** The MPC-based card-issuance service requires 3 of 5 cloud regions to be honest; a single region compromise with invalid keys is rejected.
+- For a balance-affecting ledger operation, preserve the account invariant; if the required quorum is unavailable, reject or defer the operation rather than accept a conflicting write.
+- A fraud feature view may allow bounded staleness if a separately defined risk policy covers stale or unavailable scores.
+- Byzantine fault tolerance is a specialized choice for adversarial failures. Most services use crash-fault assumptions and layered security controls; any quorum design requires a threat model.
 
 ## Common confusions (don't mix these up)
 
-- **Distributed vs decentralized:** Distributed = network-partitioned; Decentralized = no single leader (e.g., blockchain vs traditional distributed system).
+- **Distributed vs decentralized:** Distributed describes components communicating over a network; decentralized describes the distribution of control. A distributed system can still have a central coordinator or leader.
 - **Conflict-free replicated data types (CRDT) vs Conflict resolution:** CRDTs are *data types* that converge without coordination; conflict resolution is a *process* (last-write-wins, human adjudication).
 
 ## Interview / recall prompt
@@ -59,10 +59,10 @@ A **global payments platform** processes 5B transactions/month across 18 countri
 _"Explain distributed fundamentals in 2 minutes without notes."_ →
 
 - A distributed system = autonomous computers + network messages.
-- The network is the new shared memory; it fails in ways memory cannot.
-- CAP theorem forces trade-offs: in banking, payments are CP (consistency), retail analytics are AP (availability).
-- Idempotency and retries are mandatory for async distributions.
-- Chaos engineering (Netflix Simian Army) is the only way to *prove* resilience before a real outage.
+- Network calls can be delayed, lost, duplicated, or reordered; code must handle partial failure.
+- CAP trade-offs apply to affected operations during a partition, not as a permanent system label.
+- Retries need timeouts, backoff, and idempotent handling where duplicate effects would be harmful.
+- Verify resilience with analysis, recovery exercises, failure injection, and operational evidence; no single test proves it.
 
 ---
 **Status:** ☐ Not started · See detail doc: `../details/C4-03-distributed-fundamentals.md`

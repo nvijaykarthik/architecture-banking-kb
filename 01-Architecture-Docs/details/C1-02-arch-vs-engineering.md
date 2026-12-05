@@ -36,7 +36,7 @@ graph TD
     Implementation --> Spec["SPEC/DESIGN-LEVEL (SD):<br/>How exactly?"]:::sd
     class Architectural critical
 ```
-### 4.2 Decision rights (L*e*D* model)
+### 4.2 Decision rights
 ```mermaid
 graph LR
     classDef ad fill:#fbcfe8,stroke:#db2777
@@ -65,5 +65,5 @@ graph LR
 
 ## 8. Practice
 1. **Recall:** define each layer in 30 seconds with one example.
-2. **Model:** map your org's decision rights to the L*e*D* model.
+2. **Model:** map your organization's decision rights for architectural, engineering, and implementation choices.
 3. **Defend:** "Why should architects not write production code?" in a compliance context (audit traceability of decision ≠ code merge).

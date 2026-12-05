@@ -1,4 +1,4 @@
-# C4-?? resilience — BRIEF
+# [C4-05] Resilience and Fault Tolerance — BRIEF
 
 > **Category:** C4 — System & Software Design · **Difficulty:** ●● · **Banking-relevant:** yes
 > **One-liner:** _Resilience is the ability of a system to degrade gracefully, recover automatically, and survive failure domains (node, network, region) without violating SLOs or regulatory continuity requirements; in banking, resilience is a *license-to-operate*.\n> **Why an EA cares:** _A  இந்தியாவில் bank with a single DC and no DR site cannot pass RBI's disaster recovery tests; every tier—compute, storage, network, power—must have a *design* for failure, not just a *hope* for uptime._

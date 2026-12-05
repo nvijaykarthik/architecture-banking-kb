@@ -122,7 +122,7 @@ A *compliance* team once created twelve micro-services named `Check1`, `Check2`,
 
 - **C6-02 (SoC):** High cohesion is the *local* manifestation of SoC; low coupling is the *global* manifestation.
 - **C6-09 (ADR):** An ADR from a coupling-reduction initiative should name the *alternative* it rejects (e.g. *content coupling was rejected in favour of data coupling; the alternative would have required schema-orchestration across three pods*).
-- **C5 (TDD/BDD):** Cohesion can be measured at the *test-level*: a test-class that exercises only one public method is maximally cohesive.
+- **Testing:** Tests can reveal whether module responsibilities are understandable, but the number of methods exercised by one test does not measure cohesion by itself.
 
 ## 7. Banking / financial-services context 💳
 

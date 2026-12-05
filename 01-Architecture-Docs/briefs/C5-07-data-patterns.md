@@ -1,6 +1,6 @@
 # [C5-07] Data Patterns — BRIEF
 > **Category:** C5 — Patterns & Archetypes · **Difficulty:** ●/◑/○ · **Banking-relevant:** yes
-> **One-liner:** Data patterns are reusable structural strategies for modeling, storing, querying, and governing data, ranging from relational schemas and globular in-memory stores to data vaults and lakehouses that power every banking decision.
+> **One-liner:** Data patterns are reusable approaches for modeling, storing, integrating, querying, and governing data, from relational systems to analytical platforms.
 > **Why an EA cares:** They determine data consistency vs. latency trade-offs, auditability, privacy-by-design, and how fast a bank can answer “show me all GICs sold post-ABI” — a question that can take 6 weeks in a legacy-relational data mart.
 
 ## Quick definition

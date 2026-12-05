@@ -143,7 +143,7 @@ graph LR
 
 ## 7. Banking / financial-services context
 A universal bank must satisfy:
-- **DORA (EU):** ICT risk management, third-party risk, incident reporting (72 hours), annual testing; governance must prove "process maturity" to regulators.
+- **DORA (EU):** For in-scope financial entities, obligations include ICT risk management, third-party risk, incident handling and reporting, and resilience testing. Applicable reporting timelines and test requirements depend on scope and the relevant technical standards; validate with Compliance rather than assuming one 72-hour deadline or an annual test for every system.
 - **PCI-DSS v4.0:** PAN masking, encrypting PAN everywhere, tokenization; governance defines Data Security Standards (DSS).
 - **GDPR / CCPA:** Right to be forgotten; data minimization; consent management; DPIAs (data protection impact assessments) communicated to DPO.
 - **Basel II/III / SR 11-7:** Model risk management; bank must validate data used in credit-risk models; governance ensures data provenance for model validation.

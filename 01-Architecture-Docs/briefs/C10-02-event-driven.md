@@ -1,7 +1,7 @@
 # [C10-02] Event-Driven Architecture — BRIEF
 > **Category:** C10 — Emerging & Advanced Topics · **Difficulty:** ●/◑/○ · **Banking-relevant:** yes
 > **One-liner:** An event-driven architecture decouples producers and consumers of business facts through asynchronous message flows, enabling real-time responsiveness and resilience in high-volume financial services.
-> **Why an EA cares:** Banks process millions of payment events and market data ticks per second; event-driven systems let you scale finserv logic horizontally without calendar-clock synchronization, but they introduce exactly-once delivery and event-sourcing complexity that CIOs must govern.
+> **Why an EA cares:** Event-driven designs can decouple producers and consumers, but introduce asynchronous failure handling, duplicate delivery, ordering, schema evolution, and eventual-consistency concerns that must be designed and operated.
 ## Quick definition
 An event-driven architecture (EDA) is a software design pattern in which state changes are captured, published, and consumed as immutable event streams. In banking, this means that a loan approval isn't a synchronous function call; it's a published `LoanApproved` domain event that multiple downstream systems (servicing, reporting, audit) consume independently.
 ## Key ideas / terms

@@ -1,4 +1,4 @@
-# C4-?? caching & async communication — BRIEF
+# [C4-06] Caching and Asynchronous Communication — BRIEF
 
 > **Category:** C4 — System & Software Design · **Difficulty:** ●● · **Banking-relevant:** yes
 > **One-liner:** _Caching and asynchronous communication (async) reduce latency and decouple system boundaries, but they introduce stale data, replay risk, and operational complexity that must be managed with TTLs, idempotency, and observability._
@@ -56,7 +56,7 @@ For **RTGS** (real-time gross settlement), the EA *does not* cache; the ledger i
 
 - **Cache-aside vs read-through:** Cache-aside = application reads from cache; misses then populates. Read-through = cache reads from DB automatically.
 - **Async vs sync:** Async = fire-and-forget (best-effort, bounded staleness); sync = *guaranteed* delivery (at-least-once, request-reply).
-- **Idempotency vs exactly-once:** Idempotency = safe to retry; exactly-once = no duplicate delivery (Kafka guarantees no duplicate, not exactly-once by default).
+- **Idempotency vs delivery semantics:** Idempotency makes repeated effects safe; broker guarantees apply within specific configuration and transaction boundaries and do not automatically make an end-to-end business workflow exactly once.
 
 ## Interview / recall prompt
 

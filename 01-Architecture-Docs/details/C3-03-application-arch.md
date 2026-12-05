@@ -145,7 +145,7 @@ A universal bank’s omnichannel application architecture must satisfy:
 ## Status
 Accepted
 ## Context
-Greenfield rewrite of core banking is 48 months and requires 200+ new roles; DORA mandates a max 72-hour outage window.
+A greenfield replacement may have a long delivery horizon and substantial staffing needs. DORA does not prescribe a universal 72-hour outage window; define service-specific recovery objectives from impact analysis and applicable requirements.
 ## Decision
 Build a BFF + microservice platform behind a proxy; migrate by feature-flag to 90% of traffic; keep the monolith for archival until all payment volumes transfer.
 ## Consequences

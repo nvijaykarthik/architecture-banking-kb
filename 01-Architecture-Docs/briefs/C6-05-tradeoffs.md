@@ -1,71 +1,57 @@
-# [C6-05] Trade-offs — BRIEF
+# [C6-05] Architecture Trade-offs — BRIEF
 
-> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ · **Banking-relevant:** yes
-> **One-liner:** A trade-off is a *forced, conscious choice* between competing quality attributes, where any gain in one necessarily causes loss in another; architecture is the *negotiated settlement* of these conflicts.
-> **Why an EA cares:** A copy-and-paste adoption of *AWS ECS* instead of *Kubernetes* for a *low-volume* bank was praised for *speed-to-market* but cost *6-month* feature-freeze because ECS offered *fewer observability signals*, hiding a *capacity-planning* trade-off that only surfaced during *DORA* stress testing.
+> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ core · **Banking-relevant:** yes
+> **One-liner:** An architecture trade-off is a choice where improving one concern can worsen another under stated constraints.
+> **Why an EA cares:** Making trade-offs explicit helps stakeholders compare options, accept residual risk, and revisit a decision when conditions change.
 
 ## Quick definition
 
-A **trade-off** is the act of *balancing* two or more competing requirements where improvement in one degrades another. In architectural decision-making, every choice is a trade-off — there is no *free lunch*.
+Architectural decisions balance competing goals such as latency, resilience, security, cost, delivery speed, and maintainability. A trade-off is context-dependent: a design choice can affect several qualities, and some options may be dominated by another. The goal is not to find a universal optimum but to select a defensible option for the system's needs.
 
 ## Key ideas / terms
 
-- **Pareto frontier:** the set of optimal configurations where you cannot improve one QA without sacrificing another.
-- **Satisficing:** good enough is acceptable; *optimal* is theoretical and often not worth the cost.
-- **Opportunity cost:** the *value of the next-best alternative* that is forgone.
-- **First-order effect vs second-order:** a *first-order* trade-off is *today* (e.g. *latency*); a *second-order* trade-off can appear *months* later (e.g. *maintainability* due to missing observability).
+- **Quality attribute scenario:** A measurable stimulus and expected response used to compare designs.
+- **Opportunity cost:** Benefit forgone by selecting one option over another.
+- **Dominated option:** An option that is worse on relevant criteria without a compensating advantage.
+- **Pareto frontier:** Set of feasible options where improving one criterion requires worsening another.
+- **Reversibility:** How easily the choice can be changed if assumptions prove wrong.
 
 ## The mental model
 
-Architecture is *not* a *design* but a *negotiation*: every decision moves you along the **Pareto frontier**. The EA's job is to *make the trade-off visible*, *name the alternatives*, and *commit to the place on the frontier* (e.g. *high security at the cost of lower performance*).
+Define the goals and constraints, compare feasible options using evidence, document the gains and costs, and monitor whether assumptions remain valid.
 
-## One diagram (mandatory)
+## One diagram
 
 ```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:2px
-    classDef risk fill:#fecaca,stroke:#991b1b,stroke-width:2px
-    classDef ok fill:#a7f3d0,stroke:#065f46,stroke-width:2px
-
-    A[High Performance]:::critical
-    B[High Security]:::critical
-    C[Low Cost]:::ok
-    D[High Maintainability]:::ok
-
-    A -- tradeoff: encrypt at rest --x B
-    A -- tradeoff: distributed locking --x B
-    C -- opportunity: no multi-AZ --x A
-    D -- opportunity: event-sourcing --x C
-    B -- first-order: latency + 5 ms --x A
-    B -- second-order: observability ephemerality --x D
+flowchart LR
+    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Goals[Stakeholder goals and constraints]:::context --> Options[Feasible architecture options]:::decision
+    Evidence[Scenarios, measurements, risks]:::context --> Compare[Compare benefits and costs]:::critical
+    Options --> Compare
+    Compare --> Choice[Decision and rationale]:::decision
+    Choice --> Monitor[Validate outcomes and assumptions]:::context
+    Monitor -.->|new evidence| Compare
 ```
 
 ## When to use / when NOT to use
 
-- ✅ **Use when:** evaluating architecture patterns, selecting *cloud vs on-prem*, or deciding *micro-services vs monolith* for a *regulatory system*.
-- ⚠️ **Avoid when:** both alternatives are *dramatically* unequal in cost; in such cases the "trade-off" is actually a *dominated* alternative.
+- ✅ **Use when:** Selecting a pattern, platform, deployment model, consistency approach, or recovery strategy with meaningful consequences.
+- ⚠️ **Avoid when:** Calling a clearly inferior option a trade-off without identifying any compensating benefit.
 
-## Banking 💳 example
+## Banking example
 
-A **French retail bank** (funding in *EUR*) evaluating *Embedded Finance* for *instant-credit* offers on its *e-commerce dashboard*.  
-- *Option A: SaaS embedded widget* (PayFit-type API wrapped in an *iframe*): fast to market; low *development* cost; but *latency* is controlled by a *third party*, and *data residency* may conflict with *French GAAP* requirements for *loan-acceptance records*.
-- *Option B: Native micro-service* (own *loan-decision* engine): high *initial* cost; full *observability*; but 6-month *time-to-market*.
+A payment service compares synchronous ledger access with an asynchronous workflow. The decision weighs customer-visible latency, transaction semantics, failure behavior, operations, and reconciliation. Business owners define acceptable outcomes; Risk and Operations review exposures.
 
-**Trade-off:** The SaaS widget was selected *on paper* because the *plugin* was "cheaper". The *second-order* cost was that *Survos* (the data-processor) had a *single-tenancy* bug that leaked *credit-reference scores* across accounts — a *security → maintainability → compliance* trade-off that cost €4M in fines.
+## Common confusions
 
-A better *trade-off* decision:
-- *Accept* 6-month delay (operation) to gain *security* and *compliance* (regulated).
-- *Mitigate* cost by using a *shared marketplace* (e.g. *TrueLayer* embedded finance) with a *pre-vetted* data-processor, reducing both *time-to-market* and *security risk*.
-
-## Common confusions (don't mix these up)
-
-- **Trade-off vs contingent decision:** A *contingent decision* is "if X then Y"; it is not necessarily a *trade-off*. A *trade-off* is an *equilibrium* between covarying attributes.
-- **Trade-off vs risk assessment:** Risk assessment asks "what's the probability of Y?" while trade-off asks "what do I give up by choosing X?" The latter includes *opportunity cost*, the former does not.
-- **Pareto optimal vs dominated:** A *dominated* choice is simply *worse* than another alternative on every QA; the EA should *reject* it rather than "trade-off" it.
+- **Trade-off vs compromise:** trade-off describes competing consequences; a compromise may be one selected point but is not required.
+- **Trade-off vs risk assessment:** design comparison vs analysis of uncertain events and impacts; both may inform a decision.
 
 ## Interview / recall prompt
-"Explain architectural trade-offs in 2 minutes without notes." → 1. Define a trade-off. 2. Sketch the *performance vs security* trade-off for a *real-time-fraud* check. 3. Explain why *micro-services* vs *monolith* is *not* a single trade-off but a *spectrum*.
+
+Name the options, decision criteria, evidence, gains and costs, accepted risk, and the condition that would trigger reconsideration.
 
 ---
-**Status:** ✅ Covered · See detail doc: `[../details/C6-05-tradeoffs.md](../details/C6-05-tradeoffs.md)`
+**Status:** ☐ Not started · See detail doc: `[details/C6-05-tradeoffs.md](../details/C6-05-tradeoffs.md)`

@@ -37,6 +37,8 @@ documented twice:
 └── details/                  ← one file per topic (C1-01 … C10-12)
 ```
 
+The library contains 96 topic pairs. The tracker status reflects learning progress, not whether a file exists. Use `☐ Not started` until the topic has been studied and checked against the mastery rubric.
+
 ## Topic categories (at a glance)
 
 | # | Category | Topics | Path |
@@ -61,6 +63,7 @@ documented twice:
 
 ## Conventions
 
-- Every document includes **at least one Mermaid diagram** (color-coded where it matters).
+- Every topic has a brief and detail document; each should include at least one accurate, readable Mermaid diagram.
 - Banking context is called out explicitly in a `💳 Banking context` section.
 - Terminology is linked to the **Core Vocabulary** in `C1-08`.
+- Regulatory statements are jurisdiction- and scope-specific; verify them with authoritative sources and the relevant control owner before treating them as requirements.

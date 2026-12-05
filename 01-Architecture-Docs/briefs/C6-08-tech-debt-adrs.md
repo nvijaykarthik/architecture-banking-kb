@@ -1,96 +1,55 @@
-# [C6-08] Tech Debt & ADRs — BRIEF
+# [C6-08] Technical Debt and ADRs — BRIEF
 
-> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ ◐ · **Banking-relevant:** yes
-> **One-liner:** Technical debt is the *historical* of *untreated* *architectural compromises* (with or without *ADR) that future *work* must *repay; it is *measured* as *interest* paid *in* *developer *time *and *reduced *change *speed*.
-> **Why an EA cares:** A UK *mid-tier* *bank* *missing* *a *Key *Clause *in* *the* *requirements *for* *Open-Banking *ex **static *fraud *risk ** to *a *shared ** * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * [INSTANT $2$ chart $Credit$) ro $21$.
+> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ core · **Banking-relevant:** yes
+> **One-liner:** Technical debt is the future cost or constraint created when a design or implementation choice makes later change harder or riskier.
+> **Why an EA cares:** Debt can accumulate in systems, data, operations, and governance; making it visible helps teams balance delivery speed with reliability, security, and change cost.
 
 ## Quick definition
 
-- **Technical debt** (Ward Cunningham, 1992) is *the* * contrast * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * [ **debt " ) **): **" * * " * 00 * * **eb * *
-
-*The formal* * * 00 * ~ * ~ # * * * * * *
-* " 00 * * * * * * * * * * * * * * 
-
-# At * * * *
-
-**Technical debt** (Ward Cunningham, 1992):
-1. **Pragmatic debt**: *binary, * * * " " * or * 
-
-2. **Inter-Team debt**: *TODO: budget / * 
-
-3. **Default debt**: * " " debt " 00 * 
-
-Technical debt is a *decoupled* * 
+Technical debt is a metaphor for the cost of a choice that expedites delivery or remains in place while creating future work or constraints. Some debt is deliberate and understood; some is accidental or discovered later. An ADR records the context, decision, alternatives, and consequences of a significant architectural choice, including debt accepted or created.
 
 ## Key ideas / terms
 
-- **Interest rate**: The *compound growth* in * 
-
-- **Re-badgeless**: * 
-
-- **Strategic* * 
-
-- **Conclusive**: *Given* *If* * 
+- **Debt item:** Specific limitation, affected asset, impact, owner, and evidence.
+- **Interest:** Ongoing cost of carrying the debt, such as slower changes or operational effort.
+- **Principal:** Effort or investment needed to reduce or remove it.
+- **Risk acceptance:** Explicitly approved decision to retain a known exposure for a period or under conditions.
+- **ADR:** Concise record of a consequential decision and its rationale.
 
 ## The mental model
 
-Technical debt is *sunk cost* + *interest* * 
+Describe the debt, estimate its impact and uncertainty, identify options, assign an owner, and decide whether to repay, contain, or accept it. Revisit the decision when conditions change.
 
-## One diagram (mandatory)
+## One diagram
 
 ```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:2px
-    classDef context fill:#dfe6e9,stroke:#636e72
-    classDef data fill:#fde68a,stroke:#92400e,stroke-width:2px
-    classDef risk fill:#fecaca,stroke:#991b1b,stroke-width:2px
-    classDef ok fill:#a7f3d0,stroke:#065f46,stroke-width:2px
-
-    BD[Bank's Operating System]:::critical
-    BD --> TD[Default Debt: SQL Injection]:::risk
-    BD --> FD[Foregone Debt: No ADR 0]:::risk
-    BD --> IG[Infrastructural Debt: No Cloud Baverage (On-Prem Retirement)]:::critical
-    IG --> DBE[(Public-Cloud Hosted DB)]:::ok
-    IG --> SVL[(Swappable Vendor Lock-In)]:::context
-
-    subgraph Mitigation[⚠ pay-back]
-    MDE[A/D/Options Re-Tool to: "De-Scheme"])
-    MDE --> B
-    
-    B --> DB[(Debt Register)]:::data
+flowchart LR
+    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Choice[Design or delivery choice]:::context --> Debt[Known limitation and impact]:::critical
+    Debt --> Options{Repay, contain, or accept?}:::decision
+    Options -->|decision and rationale| ADR[Architecture decision record]:::context
+    ADR --> Review[Owner and review trigger]:::decision
 ```
-
-* 
- 
 
 ## When to use / when NOT to use
 
-- ✅ **Use when:** * a *cloud [ade $)_ *migration *deploys *immediately (direct * 
+- ✅ **Use when:** A workaround, deferred change, or architectural constraint has a material effect on future delivery, risk, or operating cost.
+- ⚠️ **Avoid when:** Labeling every old component as debt without identifying a specific consequence or decision.
 
-## Banking 💳 example
+## Banking example
 
-A
+A payment service depends on a vendor interface that lacks a tested export path. Record the operational and exit risk, feasible mitigations, accountable owner, and review date. Do not invent a repayment amount if the evidence does not support one.
 
-## Common confusions (don't mix these up)
+## Common confusions
 
-- 
+- **Technical debt vs defect:** a known limitation or trade-off vs behavior that fails an agreed requirement.
+- **Debt register vs ADR:** inventory and prioritization of liabilities vs rationale for a particular decision.
 
 ## Interview / recall prompt
 
-"`
-  * 
+Explain one debt item, its consequence, options, owner, and the conditions that would trigger repayment or renewed approval.
 
-``
-
-``
-``
-``
-``
-``
-
-``
-``
-
--- --
-**Status:** ✅ Covered · See detail doc: `[../details/C6-08-tech-debt-adrs.md](../details/C6-08-tech-debt-adrs.md)`
+---
+**Status:** ☐ Not started · See detail doc: `[details/C6-08-tech-debt-adrs.md](../details/C6-08-tech-debt-adrs.md)`

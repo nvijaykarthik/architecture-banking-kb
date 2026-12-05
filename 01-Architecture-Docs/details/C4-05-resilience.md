@@ -170,7 +170,7 @@ Accepted
 
 ## Context
 - March 2024 incident: fraud-model cold-start (6 min) caused 3 s latency spikes; circuit breaker tripped at Level 1, resulting in 100% transaction rejection (DR violation).
-- PCI-DSS SLA: 0.01% outage budget; 15% of month = ~7 mins outage max.
+- Do not infer an availability or outage budget from PCI DSS. Define service objectives from business impact, contractual commitments, and applicable regulatory or control obligations.
 - GPU cold-start is 15 s with pre-warming; 6 min without pre-warming.
 
 ## Decision
@@ -225,7 +225,7 @@ graph TD
 | Resilience vs availability | Availability = *fraction of time*; resilience = *how it degrades and recovers*. |
 | Self-healing vs self-repairing | Self-healing = automatic; self-repairing = human-driven (runbook). |
 | Graceful degradation vs circuit breaker | Degradation = change *function*; circuit breaker = stop *calling* a failing dependency. |
-| Idempotency vs exactly-once | Idempotency = safe to retry; exactly-once = a protocol to avoid duplicate processing entirely. |
+| Idempotency vs exactly-once claims | Idempotency makes repeated effects safe; exactly-once guarantees are scoped to specific protocols and transaction boundaries and do not automatically cover an end-to-end business workflow. |
 
 ## 11. Tools & standards to know
 

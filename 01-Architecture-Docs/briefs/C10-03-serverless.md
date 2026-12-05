@@ -3,13 +3,13 @@
 > **One-liner:** Serverless computing is an execution model where cloud providers autonomously manage infrastructure, letting banks run discrete functions without provisioning servers—trading cold-start latency and vendor lock-in for operational agility.
 > **Why an EA cares:** For compliance-driven workloads like sandbox workloads, KYC document processing, and fraud-scoring auto-scaling, serverless removes capacity planning overhead; but for core banking, the right to a "full audit trail" of platform config and the risk of cold starts on critical payment paths make it a mixed signal.
 ## Quick definition
-Serverless computing (Function-as-a-Service, FaaS) is a cloud execution model where code runs in ephemeral, stateless functions triggered by events, with no persistent infrastructure for the customer to manage. The cloud provider handles the operating system, runtime, patching, and concurrency, while the customer supplies the function and its triggers.
+Serverless computing is a cloud execution model in which the provider manages much of the underlying infrastructure and capacity. Function-as-a-Service (FaaS) is a common form: functions are invoked by events or requests, and instances may be short-lived. State can still exist in external services or execution environments, so design for the provider's retry, timeout, and concurrency semantics.
 ## Key ideas / terms
 - **Function-as-a-Service (FaaS):** The dominant serverless model: code is packaged and invoked in response to events, billed per-invocation.
-- **Cold Start:** The latency penalty when a function is invoked after a period of inactivity; must be hardened for < 100 ms in banking fraud APIs.
+- **Cold start:** Startup latency on some function invocations; its likelihood and impact depend on runtime, provider, configuration, and workload.
 - **Concurrency:** The number of simultaneous function instances your account/function may run; billable and rate-limited by the provider.
 - **Handler / Runtime:** The entry point and the execution environment (e.g., JVM, .NET, Python, Node).
-- **Idempotency Key:** A mandatory pattern in serverless; because functions can retry, callers must include a key to deduplicate.
+- **Idempotency key:** One way to prevent duplicate effects when a logical operation may be retried; the key's scope, storage, and retention need design.
 - **Provisioned Concurrency:** A FaaS premium feature that keeps functions pre-warmed to eliminate cold starts, at higher cost.
 ## The mental model
 Serverless is the ultimate form of **resource decoupling**: the bank writes business logic as *what to do in response to an event*, not *where to run it or how many workers to keep warm*. The operational "cattle" (functions) are consumed instantly and disappear; the only asset you deploy is your own code.
@@ -31,7 +31,7 @@ graph LR
 ```
 ## When to use / when NOT to use
 - ✅ **Use when:** Bursty, event-triggered workloads (image OCR for KYC, fraud scoring, KYC screening) where idle capacity would waste money.
-- ⚠️ **Avoid when:** Long-running, stateful, or latency-sensitive core-payment paths where cold starts and<|reserved_token_163724|> execution timeouts risk SLA violations.
+- ⚠️ **Avoid when:** Workload duration, execution limits, predictable latency, portability, or cost cannot be met with the selected provider and configuration.
 ## Banking 💳 example
 A major bank processes 50,000 KYC documents per day. Using an S3-triggered Lambda (or Azure Functions), each document scan is validated, OCR'd, and screened against sanctions lists in < 2 seconds—pay per scan. The bank saved 2 FTE infrastructure ops and eliminated monthly capacity planning. Cold-start latency is handled by provisioned concurrency for fraud-scoring APIs that must respond in < 50 ms.
 ## Common confusions (don't mix these up)

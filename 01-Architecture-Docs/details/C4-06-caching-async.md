@@ -11,11 +11,11 @@
 
 **Caching** is the temporary storage of frequently accessed data closer to the consumer to reduce latency and origin load. Caching is a *performance optimization* that introduces *temporal inconsistency*: the cache may hold data that no longer matches the authoritative source.
 
-**Asynchronous communication** is a coordination mechanism where producers send messages to a *message broker* or *event bus* without waiting for the consumer to process them, and consumers pull or receive messages independently. Async decouples *throughput*, *concurrency*, and *failure domains* but introduces *delivery semantics* (at-most-once, at-least-once, exactly-once) and *eventual consistency*.
+**Asynchronous communication** lets producers send work or events without waiting for consumers to finish processing. It can decouple execution but introduces delivery, ordering, duplicate handling, and eventual-consistency concerns that need explicit contracts.
 
-These two concepts are *complementary*: caching accelerates reads; async decouples bounded contexts. However, together they compound *stale-data risk* and *replay risk*, requiring **idempotency**, **TTL/POPC**, and **serial request deduplication**.
+These concepts are complementary: caching can accelerate reads; asynchronous messaging can decouple processing. Both require explicit freshness, delivery, retry, and duplicate-effect behavior. Common cache controls include a bounded TTL, invalidation, and stale-read policy where appropriate.
 
-> **Sources:** *Caching Algorithms* (Weschler, 1985); *Distributed Systems: Principles and Paradigms* (Tanenbaum, 8th ed.); DORI (Database Oracle Redux Inference) — Kafka exactly-once semantics (2018); *The Architecture of Open Source Applications*, "Caching" by Andrei Alexandrescu (2004).
+> **Sources:** *Designing Data-Intensive Applications* (Martin Kleppmann); Apache Kafka documentation on delivery semantics and transactions; provider or broker documentation for the selected deployment.
 
 ## 2. Why it exists (problem it solves)
 
@@ -37,7 +37,7 @@ Caching and async exist to *break* these three tragedies.
 | **Message-oriented middleware (MOM)** | Kafka, Pulsar, SQS, RabbitMQ; brokers for async. |
 | **Saga / compensation transaction** | Patterns for maintaining distributed consistency across async operations. |
 | **Idempotency** | An operation that, when applied multiple times, has the same effect as a single application. |
-| **At-most-once / at-least-once / exactly-once** | Delivery semantics for async messaging. |
+| **At-most-once / at-least-once / transactional processing** | Delivery and processing semantics whose guarantees depend on broker, producer, consumer, storage, and transaction boundaries. |
 | **Commit log / event sourcing** | An append-only log of state changes, the substrate for async. |
 | **Replay / deduplication** | Techniques to ensure a replayed event does not produce duplicate side effects. |
 
@@ -70,7 +70,7 @@ graph TD
     end
 ```
 
-**Diagram B — Async processing with exactly-once semantics (risk = red for duplicates, critical = order-dependent payments):**
+**Diagram B — Asynchronous processing with duplicate handling and ordering constraints:**
 
 ```mermaid
 flowchart LR
@@ -224,7 +224,7 @@ graph TD
 | Cache-aside vs read-through | Cache-aside = app manages cache; read-through = cache layer auto-populates. |
 | Async vs sync communication | Async = fire-and-forget; sync = immediate request-reply. |
 | Idempotency vs deduplication | Idempotency = safe to retry; deduplication = detect and skip duplicates. |
-| At-least-once vs exactly-once | At-least-once = no duplicates (with dedup); exactly-once = Kafka idempotent producer + transactional writes. |
+| At-least-once vs exactly-once claims | At-least-once may redeliver; idempotency handles duplicate effects. Broker transactions can provide scoped guarantees, but do not imply end-to-end exactly-once business processing across independent systems. |
 | TTL vs early expiration | TTL = hard expiration; early expiration = proactive refresh to avoid thundering herd. |
 
 ## 11. Tools & standards to know

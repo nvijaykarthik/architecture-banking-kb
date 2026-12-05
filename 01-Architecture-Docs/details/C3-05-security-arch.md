@@ -144,8 +144,8 @@ graph LR
 
 ## 7. Banking / financial-services context 💳
 A 💳 universal bank’s security architecture must address:
-- **PCI-DSS:** PAN (Primary Account Number) must be masked, tokenized, or encrypted end-to-end; weak cryptography (e.g., SHA-1) is banned; annual QSA.
-- **DORA (EU):** Four pillars: ICT risk management, incident reporting, digital operational resilience testing, and third-party risk. Security architecture includes quarterly penetration testing, continuous monitoring, and 72-hour incident reporting.
+- **PCI DSS:** Requirements address protection of account data, secure transmission, access control, monitoring, and testing. Display masking, storage protections, and assessments depend on the applicable requirement and scope; assessment by a Qualified Security Assessor is not universally required for every entity.
+- **DORA (EU):** For in-scope entities, requirements cover ICT risk management, incident handling and reporting, resilience testing, and ICT third-party risk. Testing methods and incident-reporting deadlines depend on scope and applicable technical standards; do not infer a universal quarterly penetration-test schedule or a 72-hour reporting rule.
 - **AML/KYC:** Positive pay and dual-control for outbound wires; watch-list screening (OFAC, EU, UN); any exception triggers a manual review workflow.
 - **Mobile 💳 security:** App attestation, device binding, biometric MFA, and iOS/Android Enterprise programs to prevent device theft from leading to account takeover.
 - **Third-party dependency risk:** SIFMA / FSOC guidance on critical fintech dependencies (e.g., cloud provider, IDP, SWIFT); supply-chain attacks (SolarWinds, Okta) require vendor-security questionnaires and SBOM.

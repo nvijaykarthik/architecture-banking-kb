@@ -6,7 +6,7 @@
 ---
 
 ## 1. Precise definition
-Per IEEE 42010 (and the TOGAF term), **Architecture** is a "fundamental concept or proposition that a system is organized and provides the foundation from which the system progress and proceeds as a consequence of the statement." **Enterprise Architecture** extends this to the *whole enterprise*: the business + information + application + technology structures and their relationships, governed to achieve strategic outcomes.
+ISO/IEC/IEEE 42010:2022 specifies requirements for structuring and expressing architecture descriptions and distinguishes an entity's architecture from the description used to express it. In this document, **Enterprise Architecture (EA)** means an organizational practice that uses enterprise-level views, decisions, principles, and governance to connect strategy, business capabilities, information, applications, technology, and change. See the [ISO standard overview](https://www.iso.org/standard/74393.html).
 
 Key distinction from the confusion table: EA is a *domain of architecture practice*; system/software architecture is a *perspective* within it.
 
@@ -23,15 +23,15 @@ This produced **accidental architecture**: a structure that works locally but fa
 | Term | Precise meaning |
 |------|-----------------|
 | **Architecture domain** | One of business, data, application, technology (TOGAF). |
-| **Viewpoint / view** | A representation tailored to a stakeholder concern (Gartner). |
+| **Viewpoint / view** | A viewpoint defines conventions for addressing concerns; a view expresses the architecture from that viewpoint. |
 | **Governance** | Enforcing policies, standards, and decision rights over architectural artifacts. |
 | **Architectural decision** | A binding or guiding choice that constrains system design. |
 | **Reference architecture** | A reusable, canonical structure for a class of solutions. |
 | **Target / To-Be** | The architecture the enterprise intends to achieve. |
 | **Actual / As-Is** | The current, usually emergent, architecture. |
 | **Alignment** | The degree of coherence between strategy and technology. |
-| **EA maturity** | A staged scale (0 opportunistic to 5 optimal) of how EA is institutionalized. |
-| **Decision rights** | Who may commit to which architectural choice (L*e*D* or AD*). |
+| **EA maturity** | An organization-specific assessment of EA capabilities; scales and levels vary by model. |
+| **Decision rights** | Defined authority for proposing, reviewing, approving, or accepting particular decisions. |
 
 ## 4. How it works (architecture / mechanism)
 EA works by **decomposing strategy into traceable structures**, then **governing change** so the structures remain aligned.
@@ -47,8 +47,8 @@ graph TD
     Map --> Std["Reference Standards &<br/>Principle"]:::review
     Std --> Enforce["Governance &<br/>Decision Rights"]:::review
     Enforce --> Impl["Implemented Systems<br/>(actual)"]:::review
-    Impl -.->|<measurealignment| Match["Alignment Gap"]:::check
-    class Trust critical
+    classDef check fill:#fecaca,stroke:#991b1b,color:#000
+    Impl -.->|measure alignment| Match["Alignment Gap"]:::check
 ```
 
 ### 4.2 Diagram B — EQ (enterprise-quality) feedback loop
@@ -74,7 +74,6 @@ graph LR
     EA --> B["Blueprint<br/>(target state)"]:::deliverable
     EA --> C["CTO Policy"]:::deliverable
     EA --> A["Architect-as-a-Service<br/>catalog"]:::deliverable
-    class EA critical
 ```
 
 ## 5. Variants, options & trade-offs
@@ -87,7 +86,7 @@ graph LR
 
 ## 6. Relationships to sibling topics
 - **Business Architecture (C3-01):** EA *consumes* business architecture models (capabilities, value streams) and translates them into technology.
-- **IT Strategy (not a topic here but a boundary):** EA is the *realization* of strategy; strategy is the *starter* of EA.
+- **IT strategy:** Strategy sets direction and investment intent; EA describes and governs structures and change options that support it.
 - **System Architecture:** EA is the *governance of many* system architectures, ensuring they fit.
 - **Architectural Governance (C9-01):** governance is the *enforcement mechanism* of EA.
 

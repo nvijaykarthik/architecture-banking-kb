@@ -12,20 +12,20 @@
 
 The IEEE 1471 (now ISO/IEC 42010:2011) standard defines *concern* as "a coherent set of functional and non-functional requirements that must be realized by the same structure or behaviour."
 
-IBM coined the term **separation of concerns (SoC) in software engineering** in the 1970s, formalising Dijkstra's modularity ideas for large systems.
+The principle of **separation of concerns (SoC)** is commonly associated with Edsger W. Dijkstra, who used the term in the 1970s. It encourages organizing a system so that distinct concerns can be reasoned about with limited interference.
 
 A **boundary** is the set of interfaces (syntactic, protocol, policy) that separates one concern from another. Boundaries are the *guardrails* that make a separation enforceable; without them, SoC is merely a suggestion.
 
 ## 2. Why it exists (problem it solves)
 
-The 1990s saw monolithic banking platforms (ING's IBS, DBS's legacy core) where *every* transaction path — from *USD wire* to *mortgage approval* to *regulatory reporting* — ran through a single 500,000-LOC JBoss server. When the EU mandated **PSD2** (Open Banking), the bank had to expose 12 API endpoints. The team decided to add new REST controllers to the existing monolith because there was no architectural boundary between *payment-orchestration* and *customer-identity* concerns. 
+In a tightly coupled system, unrelated concerns may share code, data, deployment, and ownership boundaries. A change to payment orchestration can then affect identity or reporting behavior, making testing and release risk harder to control.
 
 The result:
 - A change to the *Faster Payments* queue format caused a regression in *KYC onboarding*.
 - The compliance audit (SOC 2 Type II) could not scope test effort because one team owned 6 concerns.
 - A single DBA schema change dropped two tables in one migration.
 
-SoC, enforced via **macro-modules** and **physical boundaries** (separate JVMs, separate schemas, separate teams), prevents *functional entanglement*. It is the architectural analogue of *separation of duties* in financial reporting (COBIT 2019).
+SoC can be supported by clear modules, interfaces, data ownership, and team responsibilities. Physical separation may help in some cases but adds operational cost; separation of duties is a distinct governance control, not a synonym for SoC.
 
 ## 3. Core concepts & vocabulary
 
@@ -111,7 +111,7 @@ In the dot-com boom, banks adopted **N-tier** (UI → Presentation → Business 
 
 ## 6. Relationships to sibling topics
 
-- **C5 — Domain-Driven Design (DDD):** DDD supplies *bounded contexts*, which are the *polytheistic* incarnations of SoC. Each context is a monolith of concerns; contexts communicate via *context maps*.
+- **C5 — Domain-Driven Design (DDD):** Bounded contexts define model boundaries that can support separation of concerns. Context maps describe relationships among contexts.
 - **C6-03 (Coupling / Cohesion):** High SoC (macro) often means *more* cohesion (micro) by coincidence, but the two are independent variables.
 - **C6-09 (ADR):** An ADR documents *why* a concern was kept inside a slice vs promoted to a platform (e.g. *AML compliance is a shared-kernel concern in Europe* but *stand-alone* in Asia).
 - **C8-08 (Tech Debt — ADRs):** Every SoM violation that is papered over becomes a "knowledge duplication" ADR in a legacy portfolio.

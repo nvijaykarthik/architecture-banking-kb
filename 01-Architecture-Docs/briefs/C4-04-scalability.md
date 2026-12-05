@@ -1,73 +1,55 @@
-# C4-?? scalability — BRIEF
+# [C4-04] Scalability — BRIEF
 
-> **Category:** C4 — System & Software Design · **Difficulty:** ●● · **Banking-relevant:** yes
-> **One-liner:** _Scalability is the ability of a system to grow in throughput, capacity, or geographic reach without a linear increase in cost or complexity; in banking, peak-load seasonality (Black Friday, year-end salaries, tax season) makes scalability a regulatory and P&L concern._
-> **Why an EA cares:** _A payment platform that cannot scale during peak volumes fails PSD2 and DORA SLAs, triggers regulatory penalties, and destroys customer trust. The EA must model load curves, set auto-scaling policies, and separate *capacity scaling* (vertical) from *throughput scaling* (horizontal)._
+> **Category:** C4 — System & Software Design · **Difficulty:** ◑ core · **Banking-relevant:** yes
+> **One-liner:** Scalability is a system's ability to handle growth in workload while continuing to meet defined service objectives.
+> **Why an EA cares:** Capacity, latency, cost, and operational limits shape platform and data decisions, especially during predictable or unexpected peaks.
 
 ## Quick definition
 
-**Scalability** is a property of a system that allows it to handle a growing amount of work by adding resources. There are three fundamental axes:
-
-- **Vertical scalability (scale-up):** Adding more CPU, RAM, or faster disks to a single node.
-- **Horizontal scalability (scale-out):** Adding more nodes to a cluster.
-- **Functional scalability:** Supporting more types of transactions, products, or regulatory regimes without re-architecting.
-
-Scalability is distinct from performance (a single request) and availability (system uptime).
+Scalability describes how a system's capacity and quality attributes change as workload grows or shifts. **Vertical scaling** increases resources on a node; **horizontal scaling** adds nodes; **functional or geographic growth** may require new capabilities or locations. Scalability is related to performance but not identical: performance describes behavior at a workload, while scalability describes how behavior changes as workload changes.
 
 ## Key ideas / terms
 
-- **Peak-to-average ratio:** The ratio of maximum load to average load; retail banking often has 10x–50x ratios.
-- **Auto-scaling:** The automated addition/removal of compute resources based on metrics (CPU, latency, queue depth).
-- **Sharding:** Partitioning data across nodes so that each node serves a subset.
-- **Read-heavy vs write-heavy:** A ratio (e.g., 99:1 for read-heavy analytics vs 1:1 for ledger).
+- **Workload profile:** request rate, concurrency, payload, data size, and workload mix over time.
+- **Capacity:** sustainable load while meeting agreed latency, error, and resource targets.
+- **Bottleneck:** resource or dependency limiting system throughput.
+- **Backpressure:** signal or behavior that prevents a faster producer from overwhelming a slower consumer.
+- **Horizontal scaling:** adding instances; benefits depend on state, contention, and dependencies.
 
 ## The mental model
 
-Imagine a **CBDR (currency-denominated banking data repository)** that must process the end-of-year salary deposits of a nation. The system is idle 350 days/year and must handle 5x normal volume on December 31st. Vertical scaling (buying a bigger server) is *not* an option because it sits idle for 350 days. Horizontal scaling (adding 50 identical nodes) with **stateless frontends** and **queued message processing** is the only viable pattern.
+Measure representative workloads, identify the bottleneck, define acceptable service behavior under load, and select the least complex scaling approach that meets the target with operating headroom.
 
-## One diagram (mandatory)
+## One diagram
 
 ```mermaid
-graph LR
+flowchart LR
     classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:1px
     classDef context fill:#dfe6e9,stroke:#636e72,color:#000
-    classDef ok fill:#a7f3d0,stroke:#065f46
-
-    Client[Mobile App / ATM]:::context --> LB[Load Balancer]:::decision
-    LB --> Horizontal[Horizontal Nodes: Stateless]:::critical
-    Horizontal --> Queue[(Queue / Kafka)]:::context
-    Queue --> Workers[Worker Pool: Stateful]:::decision
-    Workers --> DB[(Sharded DB / Vector DB)]:::ok
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Load[Measured workload]:::context --> Bottleneck[Capacity bottleneck]:::critical
+    Bottleneck --> Choice{Scale up, scale out,<br/>partition, or limit load?}:::decision
+    Choice --> Capacity[Capacity with headroom]:::critical
+    Capacity --> Verify[Load test and monitor]:::context
 ```
 
 ## When to use / when NOT to use
 
-- ✅ **Use when:** Throughput demand is unpredictable, multi-tenant, or subject to seasonal spikes (retail: Black Friday; utilities: first of month).
-- ⚠️ **Avoid when:** The system is a single-node batch job (ETL) or a low-traffic internal tool where vertical scaling is cheaper.
+- ✅ **Use when:** Workload growth, burstiness, or data volume threatens defined service objectives.
+- ⚠️ **Avoid when:** Adding nodes before finding the bottleneck; the limit may be a database, lock, external API, or network.
 
-## Banking 💳 example
+## Banking example
 
-A **retail payment gateway** in India processes UPI transactions. The **NCA (National Payments Corporation of India)** and the **State Bank of India** simulate **peak-load tests** (e.g., New Year, Diwali) where UPI handles 10 B+/day. The EA mandates:
+For payment authorization, measure peak request rate and dependency latency, then test the complete path including ledger and fraud services. Set safe overload behavior and capacity targets with product and operations owners; do not assume every request can be queued or delayed.
 
-- **Horizontal auto-scaling** on the authorization workers (stateless) to handle 5x traffic.
-- **Queue-based backpressure** (Kafka) so that a slowdown in the ledger or fraud module never drops or times out the client.
-- **Read-only shard** for balance inquiries (read-heavy, eventually consistent), and **write-heavy Raft** for settlement (CP, 3-node quorum).
-- **Cold-storage tier:** After 7 years, transaction records move to S3 Glacier (regulatory retention); the hot tier remains at 3-node Raft.
+## Common confusions
 
-## Common confusions (don't mix these up)
-
-- **Scalability vs performance:** Scalability = system-wide growth; performance = single-request speed.
-- **Scale-up vs scale-out:** Scale-up = bigger machine; scale-out = more machines; scale-out is cheaper for large banks but introduces network overhead.
+- **Scalability vs performance:** response and throughput at a workload vs behavior as workload changes.
+- **Elasticity vs scalability:** capacity can grow vs capacity can also adjust dynamically to demand.
 
 ## Interview / recall prompt
 
-_"Explain scalability in 2 minutes without notes."_ →
-
-- Scalability = ability to grow without proportional cost increase.
-- 3 axes: vertical, horizontal, functional; each has a cost curve.
-- Banking peaks (UPI, Black Friday) make horizontal scaling mandatory.
-- Queue-based backpressure decouples peak arrival from processing capacity.
+Name the workload, service objectives, bottleneck, scaling choice, overload behavior, and evidence from capacity testing.
 
 ---
-**Status:** ☐ Not started · See detail doc: `../details/C4-04-scalability.md`
+**Status:** ☐ Not started · See detail doc: `[details/C4-04-scalability.md](../details/C4-04-scalability.md)`

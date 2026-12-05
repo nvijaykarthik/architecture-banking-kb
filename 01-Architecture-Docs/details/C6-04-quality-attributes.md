@@ -159,14 +159,14 @@ A **German Sparkasse** needed to migrate its *mortgage-to-move* platform to the 
 - **Derived tactical:**
   - *Availability:* data-plane < 45 s failover
   - *Security:* TLS 1.3 + mutual auth to all internal gRPC
-  - *Regulatory:* *BaFin* requires *20-year* immutable *interest-rate history*; maintain that in an *object store* with *WORM*
+  - *Regulatory and records:* determine retention, integrity, and deletion requirements for the data and service with the applicable control owners; select storage controls that meet those requirements.
   - *Performance:* *p99* balance-inquiry < 200 ms under 10× Black-Friday
 - **Architectural decision:** Adopt *multi-active* deployment across *Frankfurt* and *Munich* AZs; *event-sourced* interest-rate ledger stored in *S3 with Object Lock*; *side-car* circuit-breaker at the *deposit-service* gateway.
 
 A **Brazilian neobank** (Nubank-type) used quality-attribute scenarios in a *Risk-Assessment-as-a-Service* product.  
 - *Open QA:* "Users must receive a credit-limit decision in under 500 ms."
 - *Closed QA:* "Under 1,000 concurrent synthetic-user load testing, 99.9% of credit-limit responses returned < 400 ms."
-- *Architecture:* *resilience-4j* + *Hystrix* at every external *Bureau API* call.
+- *Architecture:* use bounded timeouts, circuit breaking, and fallback behavior at external bureau dependencies where appropriate; validate the selected libraries and support model.
 
 ## 8. Reference architecture / worked example
 
@@ -212,8 +212,8 @@ FCA/DORA requires > 99.99% availability for critical payment channels; Black-Fri
 ## Decision
 Multi-AZ event-sourcing with outbox; side-car idempotency; PII-redacted audit logging.
 ## Consequences
-- Positive: meets DORA "four-hour recovery" and FCA "continuous availability".
-- Negative: operational complexity of multi-AZ; latency increase of 2 ms per hop.
+- Positive: the design can be evaluated against the service's approved recovery and availability objectives.
+- Negative: additional deployment zones add operational complexity and may affect latency; validate with measurements and recovery exercises.
 ## Alternatives considered
 1. Single-AZ monolith with horizontal scaling — rejected (no disaster recovery).
 2. 3 separate micro-services across separate data centres — rejected (cross-DC latency > 5 ms).

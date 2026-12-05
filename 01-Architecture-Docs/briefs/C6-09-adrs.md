@@ -1,72 +1,57 @@
-# [C6-09] ADRs — BRIEF
+# [C6-09] Architecture Decision Records — BRIEF
 
-> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ● ◑ ◐ · **Banking-relevant:** yes
-> **One-liner:** An Architecture Decision Record (ADR) is a *structured, versioned*, *decisive* *log of architectural* *decisions* and *alternatives* that makes *architecture *explicit, *auditable*, *and *reviewable* *by non-technical stakeholders.
-> **Why an EA cares:** Without ADRs, deciding to *keep* a *COBOL* *core-banking* *co-processor* in *2029* disappears into *email threads*; when regulators ask *why* the *bank* still *runs* *3,000* *lines* *of* *COBOL* for *interest* *calculation*, the answer *must* *be documented*, *not *argued*.
+> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ core · **Banking-relevant:** yes
+> **One-liner:** An architecture decision record (ADR) preserves the context, choice, and consequences of a significant architectural decision.
+> **Why an EA cares:** ADRs make rationale discoverable, support consistent implementation, and help teams revisit decisions when assumptions change.
 
 ## Quick definition
 
-An **Architecture Decision Record** (ADR) is a *structured document* that captures *which* *architectural decision* was *made*, *why*, *what* *alternatives* were *considered*, and *what* *consequences* are *expected*. It is *not* a *project plan* or a *code review* — it is a *decision archive*.
+An ADR is a concise, version-controlled record of one consequential decision. Common sections are title, status, context, decision, consequences, and alternatives. Formats vary; the essential goal is to explain what was decided, why, and what follows.
 
 ## Key ideas / terms
 
-- **ADR structure:** Context → Decision → Consequences → Alternatives (the "C-D-C-A" or "CDAC" pattern).
-- **Decision without ADR is undocumented architecture** — the *silent majority* of *architecture*.
-- **ADRs are mandatory for high-stakes** (e.g. *micro-service adoption*, *data-residency* rules, *fraud-data pooling*), *optional* for low-stakes.
-- **ADR as a lens** ( heterogeneous: * small * ): *maintainability* * * * ** * ** * *
-- **DWR (Roadmap) vs ADR:** a *decision* (ADR) is *back-immutable*; a *WIP* (WIP) is *front-reversible*.
-- **ADR governance:** who approves, when, how often.
+- **Decision:** A choice that shapes architecture or constrains future options.
+- **Context:** Drivers, requirements, constraints, assumptions, and evidence.
+- **Consequences:** Benefits, costs, risks, and follow-up actions.
+- **Status:** Proposed, accepted, superseded, or another clearly defined state.
+- **Superseding ADR:** A new record that links to the decision it replaces while preserving history.
 
 ## The mental model
 
-ADRs are the * * * - *0 *
+Capture a decision near the time it is made, link it to its evidence and affected systems, and revisit it only when a meaningful trigger changes the context.
 
-## One diagram (mandatory)
+## One diagram
 
 ```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:2px
-    classDef context fill:#dfe6e9,stroke:#636e72
-    classDef data fill:#fde68a,stroke:#92400e,stroke-width:2px
-    classDef ok fill:#a7f3d0,stroke:#065f46,stroke-width:2px
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-
-    C[Requirements]:::context
-    A[Alternatives]:::context
-    P[Architectural Components]:::context
-    S[External Constraints]:::data
-
-    C --> ADR[╔══════════════════╗]:::critical
-    A --> ADR
-    P --> ADR
-    S --> ADR
-    ADR --> D[Decision Claimed]:::decision
-    D --> CA
-    CA[Consequences]:::ok
-    CA --> AL[Alternatives logged]:::data
-    CA --> PHS[PR / Change PR]:::boundary
+flowchart LR
+    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Context[Drivers, constraints,<br/>assumptions]:::context --> ADR[Decision record]:::critical
+    Alternatives[Options considered]:::context --> ADR
+    ADR --> Choice[Chosen option and status]:::decision
+    Choice --> Consequences[Consequences and actions]:::context
+    Consequences -.->|review trigger| ADR
 ```
 
 ## When to use / when NOT to use
 
-- ✅ **Use when:** a *decision* * * *
-- ⚠ **Avoid *[ ** * * **when * * * * ** * *
+- ✅ **Use when:** A choice has meaningful consequences, alternatives, risk, or cross-team impact.
+- ⚠️ **Avoid when:** Recording routine implementation details that are obvious from code or can change without architectural impact.
 
+## Banking example
 
-## Banking 💳 example
+Record a decision to retain a legacy ledger while introducing a new payment orchestration layer. Explain the migration constraints, reconciliation and control implications, alternatives, and conditions for revisiting the choice.
 
-In **2022**, a **UK challenger bank** (Monzo-type * * * * ** banking * * ** * **), * * **
-- **ADR-001:** *Adopt* * * * * * * * * *
+## Common confusions
 
-## Common confusions (don't mix these up)
+- **ADR vs meeting minutes:** a focused decision and rationale vs a record of discussion.
+- **ADR vs policy:** a decision in a specific context vs a reusable rule for many decisions.
+- **ADR vs risk acceptance:** rationale for an architectural choice vs formal acceptance by an authorized risk owner.
 
 ## Interview / recall prompt
 
-"Explain ADRs in 2 minutes without notes." → 1. *Define
- ** ** ** * ADRs: * ** *
- ** * * ** 
- ** 
+Explain a decision's context, options, choice, consequences, status, and how future teams can supersede it.
 
 ---
-**Status:** ✅ Covered · See detail doc: `[../details/C6-09-adrs.md](../details/C6-09-adrs.md)`
+**Status:** ☐ Not started · See detail doc: `[details/C6-09-adrs.md](../details/C6-09-adrs.md)`

@@ -1,4 +1,4 @@
-# C4-?? layering & modularity — BRIEF
+# [C4-02] Layering and Modularity — BRIEF
 
 > **Category:** C4 — System & Software Design · **Difficulty:** ● · **Banking-relevant:** yes
 > **One-liner:** _Layering partitions a system into horizontal strata for cross-cutting concerns (UI, business logic, persistence), while modularity groups functionality into vertically cohesive modules; together they control complexity but at the cost of performance and deployment velocity._

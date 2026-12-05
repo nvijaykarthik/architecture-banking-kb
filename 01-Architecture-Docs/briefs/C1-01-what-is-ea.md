@@ -36,7 +36,7 @@ graph TD
 - ⚠️ **Avoid when:** the organization lacks any strategic clarity, or leadership will not enforce decisions (EA becomes a presentation factory).
 
 ## Banking 💳 example
-A global bank wants to enter open-banking (PSD2). Without EA, each region picks its own API gateway and PSD2-connector. EA defines a *single* Open Banking reference architecture — common authentication (OAuth 2.0 + PSU identification), common event schema, and a shared compliance/KYC layer — so all regions merge cleanly and an external auditor audits once, not 12 times.
+A bank plans to offer account information or payment initiation services where applicable open-banking rules apply. EA helps align channel, API, identity, consent, data, security, and operational designs with target capabilities. Region-specific obligations and partner interfaces must be validated with Legal and Compliance; shared patterns can be reused where appropriate.
 
 ## Common confusions (don't mix these up)
 - **EA vs IT Strategy:** IT strategy says *"we will digitize."* EA says *how* and *where*, and which capabilities/data/apps are needed and why.

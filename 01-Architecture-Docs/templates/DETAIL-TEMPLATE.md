@@ -8,7 +8,7 @@
 ---
 
 ## 1. Precise definition
-_{Rigorous, unambiguous definition. Distinguish from near-identical terms explicitly. If there is a standards body definition (ISO, IEEE, TOGAF), cite it.}
+_{Rigorous, unambiguous definition. Distinguish near-identical terms. Cite the exact authoritative source and edition when relying on a standards-body definition; do not invent clause numbers or requirements.}
 
 ## 2. Why it exists (problem it solves)
 _{What architectural pain drove this? What would happen without it? Why did it emerge historically?}
@@ -56,7 +56,7 @@ _{For each alternative: pros, cons, when-to-use. Be explicit about which axis di
 - **{sibling C}:** {same}
 
 ## 7. Banking / financial-services context 💳
-_{Concrete application in banking: core banking, payments, trade finance, lending, wealth, insurance, wealth-management, data platform, anti-fraud, AML/KYC, etc. Tie to relevant regulations where applicable (Basel II/III, SOX, PCI-DSS, PSD2, GDPR, DORA). State the *business* reason, not only the technical one.}
+_{Concrete application in banking. Explain the business reason. Mention legal, regulatory, or control requirements only when applicable to the stated jurisdiction and scope; distinguish a verified obligation from an architectural recommendation.}
 
 ## 8. Reference architecture / worked example
 _{A small but realistic worked example: the problem, the decision, the resulting diagram, and the ADR you'd write.}

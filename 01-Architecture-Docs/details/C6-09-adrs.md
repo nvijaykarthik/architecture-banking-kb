@@ -1,171 +1,90 @@
-# [C6-09] ADRs — DETAIL
+# [C6-09] Architecture Decision Records — DETAIL
 
-> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ● ◑ ◐ · **Banking-relevant:** yes
+> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ core · **Banking-relevant:** yes
 > **Companion brief:** `[briefs/C6-09-adrs.md](../briefs/C6-09-adrs.md)`
-> **Target reader:** enterprise architect who must *explain, justify, and defend* the topic — not just recite it.
 
----
+## 1. Definition
 
-## 1. Precise definition
+An **architecture decision record (ADR)** is a concise record of one significant architecture decision, including the context that shaped it, the chosen option, and its consequences. ADR practice has multiple formats; no single template is mandatory across all organizations. Records are most useful when stored with version history and linked to affected systems, requirements, and delivery work.
 
-An **Architecture Decision Record** (ADR) was formalised by *Michael Nygard* in 2011 ("Architectural Decision Records: 7/25/2011") and popularised by *The Pragmatic Engineer* in 2016.
+## 2. When to write an ADR
 
-The *standard* structure (Rashid et al., "The Architectural Decision Records (ADR) pattern") is:
+Write one when a decision materially affects quality attributes, system boundaries, technology direction, data ownership or flow, security, resilience, vendor dependence, or future options. Teams should agree on local triggers and decision authority. Avoid requiring an ADR for every code-level choice.
 
-| Slot | Purpose |
-|------|---------|
-| **Title** | Short, searchable ID (e.g. "ADR-007: Adopt event sourcing for payments") |
-| **Status** | `Accepted`, `Proposed`, `Deprecated`, `Superseded` |
-| **Context** | *The problem* or *situation* that *necessitated* the *decision*. |
-| **Decision** | *The choice* that was *made*. |
-| **Consequences** | *Expected positives*, *negatives*, *and* *residuals* (intended and *unintended*). |
-| **Alternatives considered** | *List of* *choices* *rejected*, *with* *rejected-X rationale*. |
-| **Related to** | *Links* to *other* ADRs, *requirements*, *or* *documentation*. |
-
-ADR is a *decision* * * * ** * * * * *
-
-## 2. Why it exists (problem it solves)
-
-The *2008* *Lehman* * * * * * * financial * crisis * ( * * * * * * * ) * discovered * that * * * *
-
-## 3. Core concepts & vocabulary
-
-| Term | Precise meaning |
-|------|-----------------|
-| **CDAC (Context-Decision- Consequence-Alternatives)** | The *standard* ADR *structure*; *better* than *CK (context-knowledge)*. |
-| **Decisions without ADRs** | *The* *silent* * * * * * *
-| **Decision drift** | *ADR* * * * *
-
-## 4. How it works (architecture / mechanism)
-
-### 4.1 **Required: Diagram — ADR as a governance gate**
-
-```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:2px
-    classDef context fill:#dfe6e9,stroke:#636e72
-    classDef data fill:#fde68a,stroke:#92400e
-    classDef ok fill:#a7f3d0,stroke:#065f46
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-
-    REQ[Stakeholder / Board Request]:::context
-    REQ --> RF[RFC / Brief created]:::boundary
-    RF --> ADRWC[ADR Workshop: Context, Constraints, Alternatives]:::decision
-    ADRWC --> OLD[Alternatives considered (≥3)]:::context
-    OLD --> DEC[Decision body: Accept / Propose / Decline]:::critical
-    DEC --> ADR[Write ADR-YYYY-NNN]:::ok
-    ADR --> PR[Linked to PR / Change ticket]:::boundary
-    ADR --> REV[Governance review ( Compliance / CRO / CIO)]:::context
-    REV --> IMP[Implementation: enforced by ADR gate in CI / Ops]:::context
-    IMP --> EXP[Consequences tracked: post-hoc review]:::data
-```
-
-### 4.2 **When to trigger an ADR**
-
-**Trigger conditions** (validated at the *EA's Gate*):
-1. A *change* * ** 
-2. A *new* * * * *
-3. A *decision* * * * - * * * ** * *
-4. A *failure* *
-5. A *technical debt register entry* *
-Does * * * * * ** *
-1. * * ** ** *
-2. * *
-
-## 5. **Variants, options & trade-offs**
-
-| Variant | When to pick | When to avoid | Trade-off |
-|---------|--------------|---------------|-----------|
-| **CDAC full format** | *High-stakes*; *regulated*; * > $5M* * | *Greenfield LR that *decisions are obvious** | *More* * *  
-
-| *Standard* *ADR* * * * *
-
-## 7. **Banking / financial-services context 💳**
-
-* _a_ * * *
- 
- A **German *Sparkasse* * * * *  
-
-## 8. **Adri reference architecture / worked example**
-
-### Problem
-(ADR-012) *Maintain* * * *
-          * Z* * *
-
-### Decision
-## * * * *
-
-## * * * * * - * *
-
-## * * * * 
-
-### ADR
+## 3. Recommended structure
 
 ```markdown
-# ADR-012: Incremental decomposition of P2P Payments
+# ADR-XXX: <decision title>
 ## Status
-Accepted
+Proposed | Accepted | Superseded | Deprecated
+
 ## Context
-London *Open-Banking* platform had a *single* 4,200-LOC *PaymentsController* *that* contained *all* *logic*: *Swift*, *BACS*, *Faster-Payments*, *Open-Banking*, *Fraud-Look-up*, *Settlement-Cue*, *PII-Copy*, *Fee-Calculation*, *Currency-Conversion*, *Audit-Line*, *Compensation-Log*, *Customer-Notification*, and *Event-Publish*.
+Drivers, constraints, assumptions, evidence, and the problem to resolve.
+
 ## Decision
-Decompose *PaymentsController* into *PaymentProcessing-Orchestrator* (core), *Provider-Adapter-Factory* (pluggable), *Payment-Event-Bus* (async), *Audit-Log-Saga*.
+The selected option, its scope, and any conditions.
+
 ## Consequences
-- Positive: each provider can *evolve* independently; CI gate enforces *ADR-linked* *provider contracts*.
-- Negative: *two-week * spike to achieve *API-contract* *sanity*; *orchestrator* *becomes* * *yet* * * *
+Benefits, costs, risks, constraints, debt, and follow-up actions.
+
 ## Alternatives considered
-1. Monolithic deploy with *portals* — * *
-2. Full * * *
-## Context
-* * * * * 
+Options and the reasons they were accepted or rejected.
 
-## Reference architecture
+## Links
+Related ADRs, requirements, systems, and implementation work.
+```
 
-### Diagram
+## 4. Workflow and lifecycle
+
+1. Identify a decision that needs rationale beyond the implementation itself.
+2. Collect the relevant drivers, constraints, and evidence.
+3. Compare viable alternatives against the decision criteria.
+4. Record the choice and consequences; mark it proposed if not yet approved.
+5. Obtain review from the accountable decision maker under the organization's governance model.
+6. Link implementation and operational evidence to the record.
+7. When context changes, write a new ADR that supersedes or amends the earlier choice; preserve history.
 
 ```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:2px
-    classDef context fill:#dfe6e9,stroke:#636e72
-    classDef data fill:#fde68a,stroke:#92400e,stroke-width:2px
-    classDef ok fill:#a7f3d0,stroke:#065f46
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-
-    client[Open-Banking API]:::context
-    client --> orchestrator[Payment-Orchestrator]:::critical
-    orchestrator --> fa[Provider-Adapter-Factory]:::decision
-    fa --> bp[Faster-Payment-Adapter]:::context
-    fa --> bac[BACS-Adapter]:::context
-    fa --> ba[Domestic-Rail-Adapter]:::context
-    fa --> out[Open-Banking-Adapter]:::context
-    orchestrator --> bus[Payment-Event-Bus (Kafka)]:::critical
-    bus --> audit[Audit-Log-Saga]:::context
-    bus --> ntf[Notification-Service]:::context
-    orchestrator --> fee[Fee-Policy]:::context
-    fee --> fts[(Fee-Tariff-Store)]:::data
-    auditt{-[Compa]
-    
-    classDef risk fill:#fecaca,stroke:#991b1b
-    orchestrator -.-> risk[Plan: **Synchronisation-Semantics**]
+flowchart TD
+    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Need[Decision needed]:::context --> Options[Compare alternatives]:::decision
+    Options --> Record[Write ADR with context and consequences]:::critical
+    Record --> Review[Review and assign status]:::decision
+    Review --> Implement[Link implementation and evidence]:::context
+    Implement --> Trigger{Context changed?}:::decision
+    Trigger -->|yes| New[Write superseding ADR]:::critical
+    New --> Review
+    Trigger -->|no| Retain[Keep decision discoverable]:::context
 ```
 
-## Implementation
+## 5. Governance and quality
 
-```markdown
-[Must link **ADR to**: AR-012](https://...)
-- **ADR-012**: Decompose PaymentsController
-- **MaCoD**: Maintain abstraction; allow U(Configuration) *without* *breaking* *
-- **Tech** 
-- **Audit** 
-- **Strategy** 
-```
+Define who may propose, review, accept, and supersede decisions. Keep the workflow proportionate: many teams use lightweight peer review, while decisions with broad enterprise or regulated impact may need additional accountable stakeholders. An ADR documents rationale; it does not automatically grant approval, waive a control, or replace formal risk acceptance.
 
-## 9. **Maturity & adoption signals**
+Good records are specific, dated, searchable, concise, honest about uncertainty, and explicit about consequences. Avoid vague statements such as “best practice” without evidence or decision criteria.
 
-## 10. **Tools & standards to know**
+## 6. Banking example
 
-## 11. **Summary**
+**Context:** A bank must introduce a new payment orchestration layer while the existing ledger remains authoritative. **Options:** replace the ledger first, introduce an adapter and migrate incrementally, or retain the current routing design. **Decision:** select incremental migration if reconciliation, control ownership, and rollback can be demonstrated. **Consequences:** dual-running and reconciliation work remain until defined exit criteria pass. Record the decision and separately obtain risk/control approvals where needed.
+
+## 7. Common failure modes
+
+- Writing an ADR after the fact to rationalize an undocumented choice.
+- Treating a proposed ADR as approved.
+- Recording conclusions without rejected alternatives or trade-offs.
+- Rewriting an old ADR and losing the reason for the historical decision.
+- Using ADRs as a substitute for requirements, system documentation, or operational runbooks.
+- Making ADRs mandatory for trivial changes, causing teams to stop reading them.
+
+## 8. Practice
+
+Write an ADR for a service boundary or data-replication decision. Include the business driver, quality scenarios, constraints, at least two viable options, consequences, owner, and a trigger that would cause reconsideration.
+
+## 9. Summary
+
+ADRs preserve decision context so teams can understand and maintain architectural choices over time. Keep records focused, linked, and versioned; use governance proportional to impact, and distinguish architectural rationale from approval and risk acceptance.
 
 ---
-**Status:** ✅ Covered · **Last updated:** 2026-09-14
+**Status:** ☐ Not started · **Last updated:** 2026-12-05

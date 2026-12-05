@@ -1,6 +1,6 @@
 # [C5-08] Security Patterns — BRIEF
 > **Category:** C5 — Patterns & Archetypes · **Difficulty:** ●/◑/○ · **Banking-relevant:** yes
-> **One-liner:** Security patterns are reusable structural techniques for protecting banking systems—identity, communication, data, and transactions—from threats while satisfying non-negotiable certification requirements like PCI-DSS, DORA, and SLA-regulations.
+> **One-liner:** Security patterns are reusable design approaches for protecting identities, communications, data, and transactions against defined threats and security requirements.
 > **Why an EA cares:** They determine the security posture, breach-surface, and auditability of every service; a wrong pattern choice can land a bank in severe regulatory breach, fine, or lost license.
 
 ## Quick definition

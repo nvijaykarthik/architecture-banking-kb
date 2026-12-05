@@ -36,7 +36,7 @@ graph LR
 - ⚠️ **Avoid when:** pure proof-of-concept with no production path; internal dev environment without real traffic patterns; chaos tests that mask actual business KPIs behind failures.
 
 ## Banking 💳 example
-A bank's instant payment system must settle transactions in <200 ms, guarantee exactly-once semantics, and failover between EU and APAC within 10 s. The architecture team runs contract-based tests on the ledger service, topology tests on the service mesh, chaos tests for Kafka broker loss, and load-tests against peak month-end volume before every release.
+A bank's instant payment system has defined latency and recovery objectives and must prevent duplicate business effects when requests or messages are retried. The team tests ledger contracts, failover behavior, broker failures, and representative peak workloads against those approved objectives.
 
 ## Common confusions (don't mix these up)
 - **Architectural testing vs integration testing:** *Integration testing verifies that two concrete code paths work together*; *architectural testing verifies that the design intent (NFRs, topology, contracts) holds at scale*.

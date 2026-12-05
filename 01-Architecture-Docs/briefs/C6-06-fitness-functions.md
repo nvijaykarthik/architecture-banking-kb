@@ -1,78 +1,56 @@
-# [C6-06] Fitness Functions — BRIEF
+# [C6-06] Architecture Fitness Functions — BRIEF
 
-> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ◑ · **Banking-relevant:** yes
-> **One-liner:** A fitness function is automated, continuously-runnable acceptance criterion that verifies a quality attribute for the system as a whole, turning quality objectives from *essays* into *tests* that pass or fail on every build.
-> **Why an EA cares:** London-based *Open-Banking* routing was declared "fast" by the vendor, but a nightly *fitness function* caught a *300 ms* *degradation* in *faster-payment* *p99* *latency* — 99.9% of builds were green, but the *fitness* function revealed the *regression* that *unit tests* missed because they mocked the *database*.
+> **Category:** C6 — Design Philosophy & Quality Attributes · **Difficulty:** ○ advanced · **Banking-relevant:** yes
+> **One-liner:** A fitness function is an automated or repeatable check that evaluates an architecture characteristic against an explicit criterion.
+> **Why an EA cares:** Fitness functions can make important architectural constraints visible in delivery and operations, reducing drift while teams change systems.
 
 ## Quick definition
 
-A **fitness function** (Martin Fowlers) is a *single automated quality-attribute acceptance test* run continuously against the *real or emulated* system. It is *not* a *unit test*; it is an *architectural* test.
+Architecture fitness functions evaluate a system's architecture against a defined characteristic, such as dependency rules, performance targets, security policy, or resilience behavior. They can be automated or manual, run in development, deployment, or production, and may be quantitative or qualitative. They complement tests and reviews rather than replacing them.
 
 ## Key ideas / terms
 
-- **Prime directive** (Michael Feathers): "Change the code only to make a failing test pass."
-- **Acceptance test vs fitness function:** *ATDD* tests *behaviour*; *fitness* tests *quality-attribute*.
-- **Smoke test vs fitness:** a *smoke* test checks *any* endpoint is alive; a *fitness* function checks that the *system* still meets a *dimension*.
-- **Gists (Mick Ostry):** *properties* that are *observable per invocation*; fitness functions must be *gist-based*.
-- **Prevention over cure:** fitness functions detect *degradation* before *deploy*, not after *incident*.
-- **False positive:** *green* build when *quality* is *actually* degraded (e.g. *flaky CI* or *cache poisoning*).
+- **Criterion:** The property and acceptable result being evaluated.
+- **Scope:** Component, service, repository, deployment, or portfolio covered by the check.
+- **Feedback:** When and how results reach the people who can act on them.
+- **Fitness function:** A repeatable check, not necessarily a single test or numerical score.
+- **Drift:** Difference between intended constraints and observed architecture or behavior.
 
 ## The mental model
 
-A fitness function is *like a *fitness* monitor in a gym: the heartbeat *line* shows *overall* *health*, not *each* *muscle* *group*. The EA designs the *heartbeat*; the *dev* *maintains* it.
+Turn an important architectural expectation into a measurable check, run it where the result is actionable, assign ownership for failures, and review whether the check still reflects the intended outcome.
 
-## One diagram (mandatory)
+## One diagram
 
 ```mermaid
-graph LR
-    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px
-    classDef decision fill:#a3e634,stroke:#3f6212,stroke-width:2px
-    classDef context fill:#dfe6e9,stroke:#636e72
-    classDef data fill:#fde68a,stroke:#92400e,stroke-width:2px
-    classDef boundary fill:#f1f5f9,stroke:#475569,stroke-dasharray: 5
-
-    BUD[Build Pipeline]:::context
-    BUD --> FV[Fitness Vault]:::context
-    FV --> FLT[Latency Fitness Test]:::critical
-    FV --> FDT[Fraud-Latency Test]:::critical
-    FV --> SEC[Security Regression Test]:::critical
-    FV --> OP[Observability Test]:::decision
-    FLT --> ATT[Artificial Transaction Load]:::data
-    FDT --> ATT
-    ATT --> ATV[(Test Data Vault)]:::data
-
-    subgraph Monitoring[⚠ --- CI Failure ---]
-    CI[CI Gate: FAIL on fitness]:::risk
-    end
-    FV -.-> CI
-
-    CI --> DEPLOY[Deploy]:::data
-    DEPLOY --> PROD[Production]:::boundary
+flowchart LR
+    classDef critical fill:#ffe66d,stroke:#b8860b,stroke-width:2px,color:#000
+    classDef context fill:#dfe6e9,stroke:#636e72,color:#000
+    classDef decision fill:#a3e634,stroke:#3f6212,color:#000
+    Principle[Architecture expectation]:::context --> Check[Automated or repeatable evaluation]:::critical
+    Check --> Result{Criterion met?}:::decision
+    Result -->|yes| Feedback[Record evidence]:::context
+    Result -->|no| Action[Investigate, remediate, or approve exception]:::critical
+    Action --> Feedback
 ```
 
 ## When to use / when NOT to use
 
-- ✅ **Use when:** the team ships *daily* and *automated* *quality-attribute* *regression* is mandatory (e.g. *DORA* *continuous delivery*).
-- ⚠️ **Avoid when:** the system *cannot* be *emulated* or *reproduced* (e.g. *cash-handling* hardware); in such cases *manual fitness* or *observability-based health checks* replace automated tests.
+- ✅ **Use when:** A quality attribute or design constraint needs ongoing, repeatable evidence.
+- ⚠️ **Avoid when:** A proxy metric is treated as the architectural goal or a failing check blocks work without clear ownership and exception handling.
 
-## Banking 💳 example
+## Banking example
 
-A **US *ret-card* micro-service** for *ATM *withdrawal* had *unit tests* passing but *runtime* *mean-time-to-recovery (MTTR)* of *4 hours*.  
-- *Fitness function deployed:* *200* *simulated* *withdrawal* *requests* per *build*; *p99* *latency* *threshold* = *200 ms*.
-- *First regression found:* *p99* *latency* *spiked* to *450 ms* after a *cache-refresh* *window* change.  
-- *Risk:* *withdrawal* *latency* *exceeds* *SLA* and *triggers* *FCA* *customer-complaint* *escalation*.  
-- *Fix:* *previous-response* *caching* for *fraud-risk* *signals* *reduced* *cascading* *vendor-call* *latency*.
+For services handling payment data, a pipeline check can detect prohibited dependency or configuration changes. A separate resilience exercise measures recovery behavior. Neither check alone proves regulatory compliance or end-to-end service quality.
 
-Another *fitness* function: *"All workflow classes must extend *abstract* *Policy* *and* *observe* *workflow-observer*."* *Violation* = *build fails*.
+## Common confusions
 
-## Common confusions (don't mix these up)
-
-- **Fitness function vs unit test:** *unit* = *implementation*; *fitness* = *architecture + quality attribute*.
-- **Fitness function vs smoke test:** *smoke* = *any* *running*; *fitness* = *meets dimension*.
-- **Fitness vs testability:** *testability* is a *QA*; a *fitness* function *enables* it. *Fitness* function *measures* *quality*; *testability* is *craft*.
+- **Fitness function vs unit test:** architecture-level criterion across a component or system vs test of a specific unit's behavior; they may overlap.
+- **Fitness function vs KPI:** repeatable evaluation of a system property vs a broader indicator that may be organizational or business-level.
 
 ## Interview / recall prompt
-"Explain fitness functions in 2 minutes without notes." → 1. Define a fitness function. 2. Contrast with unit tests. 3. Give a banking example where a fitness function caught a performance regression before production.
+
+State the architectural expectation, how it is evaluated, where feedback arrives, who owns failures, and what limits the measure has.
 
 ---
-**Status:** ✅ Covered · See detail doc: `[../details/C6-06-fitness-functions.md](../details/C6-06-fitness-functions.md)`
+**Status:** ☐ Not started · See detail doc: `[details/C6-06-fitness-functions.md](../details/C6-06-fitness-functions.md)`
